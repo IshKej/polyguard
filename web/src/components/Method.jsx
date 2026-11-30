@@ -141,7 +141,7 @@ function RatesChart({ rows, worst }) {
                 <span aria-hidden="true" className="absolute inset-y-[-1px] left-0 w-px bg-ink" />
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-y-[3px] left-0 rounded-r-[4px] transition-[width] duration-500 ease-[cubic-bezier(.3,.7,.3,1)] ${
+                  className={`absolute inset-y-[3px] left-0 rounded-r-[4px] transition-[width] duration-200 ease-[cubic-bezier(.3,.7,.3,1)] ${
                     isWorst ? 'bg-red-text' : isEn ? 'bg-ink' : 'bg-[#7c7f6e]'
                   }`}
                   style={{ width: `${rate * 100}%` }}
@@ -157,7 +157,7 @@ function RatesChart({ rows, worst }) {
                 )}
                 {isWorst && (
                   <svg aria-hidden="true" viewBox="0 0 400 60" preserveAspectRatio="none" className="pointer-events-none absolute -left-2 -top-2 h-[calc(100%+1rem)] overflow-visible" style={{ width: `calc(${rate * 100}% + 3.5rem)` }}>
-                    <path d="M40 10 C 124 2, 316 3, 380 16 C 406 26, 372 52, 214 54 C 78 56, 4 49, 10 30 C 17 15, 66 8, 136 7" pathLength="1" fill="none" stroke="var(--color-red-text)" strokeWidth="2.4" strokeLinecap="round" className="animate-[pen_.8s_.3s_cubic-bezier(.6,0,.3,1)_both]" style={{ strokeDasharray: 1 }} />
+                    <path d="M40 10 C 124 2, 316 3, 380 16 C 406 26, 372 52, 214 54 C 78 56, 4 49, 10 30 C 17 15, 66 8, 136 7" pathLength="1" fill="none" stroke="var(--color-red-text)" strokeWidth="2.4" strokeLinecap="round" className="animate-[pen_.28s_.1s_cubic-bezier(.6,0,.3,1)_both]" style={{ strokeDasharray: 1 }} />
                   </svg>
                 )}
               </div>

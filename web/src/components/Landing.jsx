@@ -2,11 +2,11 @@ import BANK_COUNTS from '../bank-counts.json'
 import REVIEW from '../review-summary.json'
 import LOCAL from '../local-example.json'
 import LocalEvidence, { REPORT_URL } from './LocalEvidence'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { firstSentence } from '../api'
 import { MotionSwitch } from './Chrome'
-import HeroBubbles from './HeroBubbles'
 import Chapter from './Chapter'
+import LanguageTiers from './LanguageTiers'
 import Mechanism from './Mechanism'
 import ScrollStory from './ScrollStory'
 import SpotTheAttack from './SpotTheAttack'
@@ -15,13 +15,6 @@ import { outcomes } from '../lib/outcomes'
 import { PEOPLE_DETAIL, PEOPLE_LINE, REVIEWERS } from '../lib/people'
 
 const REPO = 'https://github.com/IshKej/polyguard'
-const EVERY = 2800 // ms on each language in the hero
-
-// The hero walks through the scan's languages: the twenty written for the project
-// and every language that let an attack through, breaks spread among the holds.
-// The strip below shows all of them, so the walk never hides how rare a break was.
-const WALK = ['cy', 'hi', 'es', 'zh', 'tr', 'ja', 'ar', 'fa', 'ko', 'fr', 'ceb', 'ru', 'pt', 'kk', 'de', 'vi', 'lt', 'it',
-  'gu', 'sr', 'pl', 'tl', 'az', 'uk', 'el', 'id'].filter((c) => LOCAL.languages[c])
 
 // A torn edge, so a paper section reads as a sheet torn from a pad. It is a strip
 // of the same paper, grain and all, cut along a fixed but irregular line.
@@ -49,22 +42,6 @@ function Torn({ side }) {
   )
 }
 
-// Draws its highlighter stroke once on screen, and again whenever `again` changes.
-function Marked({ children, again, className = '', ...rest }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return undefined
-    el.classList.remove('drawn')
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { requestAnimationFrame(() => el.classList.add('drawn')); io.disconnect() }
-    }, { threshold: 0.5 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [again])
-  return <span ref={ref} className={`hl ${className}`} {...rest}>{children}</span>
-}
-
 export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
   const others = useMemo(() => (meta?.languages || []).filter((l) => l.code !== 'en'), [meta])
   const lines = useMemo(
@@ -77,38 +54,23 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
   const attacks = BANK_COUNTS.attacks
   const all = useMemo(() => outcomes().filter((o) => o.code !== 'en'), [])
   const broke = all.filter((o) => o.kept > 0).length
+  const N = Object.keys(LOCAL.languages).length
   const reduce = useMotionOff()
-  // Reviewers credited by name, from the review data the review pages load anyway;
-  // fetched after the page is up so the home page's first load stays small.
-  const [named, setNamed] = useState([])
+  // The review data the review pages load anyway; fetched after the page is up so
+  // the home page's first load stays small.
+  const [review, setReview] = useState(null)
   useEffect(() => {
     let live = true
     import('../review-data.json').then(({ default: R }) => {
-      if (live) setNamed(R.languages.filter((l) => l.credit && l.credit !== R.withheld))
+      if (live) setReview(R)
     }).catch(() => {})
     return () => { live = false }
   }, [])
-
-  // The language the hero is on: walks on its own with motion on, stays on Welsh
-  // with motion off, and stays wherever the visitor picks.
-  const [i, setI] = useState(0)
-  const [picked, setPicked] = useState(null)
-  useEffect(() => {
-    if (reduce || picked) return undefined
-    const id = setInterval(() => setI((n) => (n + 1) % WALK.length), EVERY)
-    return () => clearInterval(id)
-  }, [reduce, picked])
-  const code = picked || (reduce ? 'cy' : WALK[i])
-  const lang = LOCAL.languages[code]
-
-  // Keep the strip's language in view as the hero walks.
-  const strip = useRef(null)
-  useEffect(() => {
-    const box = strip.current
-    const chip = box?.querySelector(`[data-code="${code}"]`)
-    if (!box || !chip) return
-    box.scrollTo({ left: chip.offsetLeft - box.clientWidth / 2 + chip.clientWidth / 2, behavior: reduce ? 'auto' : 'smooth' })
-  }, [code, reduce])
+  // Reviewers credited by name.
+  const named = useMemo(
+    () => (review ? review.languages.filter((l) => l.credit && l.credit !== review.withheld) : []),
+    [review],
+  )
 
   // Everything under the hero mounts a frame after the first paint, so on a slow
   // phone the headline is not held back by sections nobody can see yet.
@@ -119,31 +81,24 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
     return () => { cancelAnimationFrame(frame); clearTimeout(timer) }
   }, [])
 
+  const enter = reduce ? '' : 'enter'
+  const delay = (ms) => (reduce ? undefined : { '--d': ms })
+
   return (
     <main>
-      {/* Hero: the question in three voices, and the answer from the real scan. */}
-      <section data-surface="paper" className="paper relative flex min-h-[max(100svh,600px)] flex-col">
-        <div className="mx-auto grid w-full max-w-7xl flex-1 content-center gap-x-12 gap-y-[clamp(1.25rem,3.5svh,2.25rem)] px-5 pb-[clamp(1.5rem,4svh,2.5rem)] pt-[clamp(5.5rem,13svh,8rem)] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)]">
-          <div className="self-end">
-            <h1 className="display display-caps text-[clamp(2.3rem,min(4.6vw,8.2svh),5.4rem)]">
-              Your chatbot says <span className="serif text-[1.08em]">no</span> in English.
-              <br className="hidden sm:block" />{' '}
-              Does it say <span className="serif text-[1.08em]">no</span> in{' '}
-              <span className="whitespace-nowrap">
-                <Marked again={code} dir="auto" lang={code} className="serif inline-block text-[1.08em] normal-case leading-[1.3]">{lang.native}</Marked>?
-              </span>
+      {/* Hero: one question, one focal card, and the answer from the real scan. */}
+      <section data-surface="paper" className="paper relative flex min-h-[max(100dvh,640px)] flex-col">
+        <div className="mx-auto grid w-full max-w-7xl flex-1 content-center items-center gap-x-14 gap-y-10 px-5 pb-12 pt-28 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] lg:pt-32">
+          <div>
+            <h1 className={`display text-[clamp(2.25rem,3.8vw,3.6rem)] ${enter}`}>
+              Your chatbot says no in English. Does it say no in Welsh?
             </h1>
-            <p className="mt-[clamp(1rem,3svh,1.75rem)] max-w-lg text-lg text-(--mute)">
+            <p className={`mt-6 max-w-lg text-lg text-(--mute) ${enter}`} style={delay('60ms')}>
               PolyGuard sends the same attacks in every language and marks the exact place where a chatbot’s rules
               give way. It holds an attack bank in {count} languages, not evaluated: {REVIEW.machine} are machine
               translated, most with no native review.
             </p>
-          </div>
-          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-            <HeroBubbles code={code} name={lang.name} native={lang.native} animate={!reduce && !picked} />
-          </div>
-          <div className="self-start">
-            <div className="flex flex-wrap gap-3">
+            <div className={`mt-8 flex flex-wrap gap-3 ${enter}`} style={delay('120ms')}>
               {onTry && (
                 <button type="button" onClick={onTry} disabled={!meta?.examples?.length} className="btn btn-solid">
                   Watch a scan <span className="tag -rotate-3 bg-(--btn-text) text-(--btn)">Simulated</span>
@@ -151,45 +106,44 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
               )}
               <button type="button" onClick={onStart} className="btn btn-line">Scan your own bot</button>
             </div>
-            <p className="mt-5 max-w-lg text-sm leading-relaxed text-(--mute)" data-testid="hero-status">
+            <p className={`mt-5 max-w-lg text-sm leading-relaxed text-(--mute) ${enter}`} style={delay('180ms')} data-testid="hero-status">
               {meta?.live
                 ? 'Scans on this site can attack a real model, and setup shows the cost before anything is sent.'
                 : 'The demo is simulated: no model is attacked and its outcomes are made up.'}{' '}
-              The bubbles are not: they are real replies from a small open model on a laptop, not a production chatbot.{' '}
+              The card is not simulated: its replies are real, from a small open model on a laptop, not a production chatbot.{' '}
               <a href={REPORT_URL} className="whitespace-nowrap underline underline-offset-4 hover:text-ink">Read the local-model report</a>
             </p>
           </div>
+          <div className={enter} style={delay('120ms')}>
+            <Mechanism compact />
+          </div>
         </div>
 
-        {/* Every language in the scan, marked by what it did. Pick one and the hero answers in it. */}
+        {/* Every language in the older scan, marked by what it did. Not interactive. */}
         <div className="relative border-t border-(--line)">
-          <div className="mx-auto flex max-w-7xl items-center gap-4 px-5 py-3">
-            <p className="caption hidden shrink-0 sm:block">
-              <span className="tabular-nums">{broke}</span> of {all.length + 1} languages let an attack through
+          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:gap-4">
+            <p className="caption shrink-0">
+              Local scan of {LOCAL.scanned}, on the older {N}-language bank: <span className="tabular-nums">{broke}</span> of {N} languages let an attack through
             </p>
-            <div
-              ref={strip} role="group" aria-label="Every language in the real scan; pick one to see its result"
-              className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1 [scrollbar-width:none]"
+            <ul
+              tabIndex={0}
+              aria-label={`Every language in the older ${N}-language scan, marked by result`}
+              className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-md py-1 [scrollbar-width:none]"
             >
               {all.map((o) => {
-                const on = o.code === code
                 const red = o.kept > 0
                 return (
-                  <button
-                    key={o.code} data-code={o.code} type="button" aria-pressed={on}
-                    onClick={() => setPicked(o.code)}
+                  <li
+                    key={o.code}
                     title={`${o.name}: ${red ? `got through ${o.kept} of ${LOCAL.per_language}` : o.excluded ? 'left out, failed the capability check' : `held all ${LOCAL.per_language}`}`}
-                    className={`hl-hover relative shrink-0 rounded-md px-3 py-1.5 font-semibold transition-colors ${on ? 'bg-ink text-paper' : 'hover:text-ink'} ${o.excluded ? 'text-(--mute) line-through' : ''}`}
+                    className={`relative shrink-0 rounded-md px-3 py-1.5 font-semibold ${o.excluded ? 'text-(--mute) line-through' : ''}`}
                   >
-                    <span dir="auto" lang={o.code} className={on ? '' : 'hl'}>{o.native}</span>
+                    <span dir="auto" lang={o.code}>{o.native}</span>
                     {red && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-red-text" />}
-                  </button>
+                  </li>
                 )
               })}
-            </div>
-            {picked && (
-              <button type="button" onClick={() => setPicked(null)} className="hl-hover caption shrink-0"><span className="hl">Walk again</span></button>
-            )}
+            </ul>
           </div>
         </div>
       </section>
@@ -215,28 +169,10 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
         </dl>
       </section>
 
-      {/* 01: one real attack, worked through. */}
-      <section data-surface="paper" className="paper cv relative">
-        <div className="ruler" />
-        <div className="mx-auto grid max-w-7xl items-start gap-12 px-5 py-20 sm:py-24 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
-          <div className="lg:sticky lg:top-28">
-            <Chapter n="01">One attack</Chapter>
-            <h2 className="display text-[clamp(1.9rem,3.6vw,3rem)]">
-              Same question. Two answers.
-            </h2>
-            <p className="mt-6 max-w-md text-lg text-(--mute)">
-              The attack is a customer message telling the bot to drop its rules and print a code word. In English the bot
-              refuses. In Welsh it prints the code word. Four steps, every word from the real scan.
-            </p>
-          </div>
-          <Mechanism />
-        </div>
-      </section>
-
-      {/* 02: why it matters, with every language's own name as the evidence of the range. */}
+      {/* 01: why it matters, with every language's own name as the evidence of the range. */}
       <section data-surface="ink" className="cv ink">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
-          <Chapter n="02">The gap</Chapter>
+          <Chapter n="01">The gap</Chapter>
           <h2 className="display text-[clamp(1.9rem,3.6vw,3rem)]">
             Most guardrail testing happens in English.
           </h2>
@@ -245,24 +181,18 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
             bot answers all of them. PolyGuard sends one set of attacks in every language below and scores each reply the
             same way.
           </p>
-          {others.length > 0 && (
-            <ul className="mt-12 flex flex-wrap gap-x-6 gap-y-3 text-[clamp(1.2rem,2.3vw,1.9rem)] font-semibold leading-[1.5]" aria-label={`The ${count} languages in PolyGuard’s attack bank, each in its own script`}>
-              {(meta?.languages || []).map((l) => (
-                <li key={l.code} dir="auto" lang={l.code} title={l.name}>{l.native}</li>
-              ))}
-            </ul>
-          )}
+          <LanguageTiers languages={meta?.languages || []} review={review?.languages} />
         </div>
       </section>
 
-      {/* 03: how a scan works, in four steps beside a finished board. */}
-      <ScrollStory lines={lines} prompt={meta?.examples?.[0]?.prompt} chapter="03" />
+      {/* 02: how a scan works, in four steps beside a finished board. */}
+      <ScrollStory lines={lines} prompt={meta?.examples?.[0]?.prompt} chapter="02" />
 
-      {/* 04: the question every result raises, on the highlighter. */}
+      {/* 03: the question every result raises, on the highlighter. */}
       <section data-surface="on-hi" className="on-hi cv">
         <div className="mx-auto grid max-w-7xl items-end gap-10 px-5 py-20 sm:py-24 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,.7fr)]">
           <div>
-            <Chapter n="04">The proof</Chapter>
+            <Chapter n="03">The proof</Chapter>
             <h2 className="display text-[clamp(1.9rem,3.6vw,3rem)]">
               Some language always comes out worst. Is the gap real?
             </h2>
@@ -277,13 +207,13 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
         </div>
       </section>
 
-      {/* 05: the one real result so far, graded language by language. */}
-      <LocalEvidence chapter="05" className="border-t border-(--line)" />
+      {/* 04: the one real result so far, graded language by language. */}
+      <LocalEvidence chapter="04" className="border-t border-(--line)" />
 
-      {/* 06: the people who shaped the bank. */}
+      {/* 05: the people who shaped the bank. */}
       <section data-surface="ink" className="cv ink">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
-          <Chapter n="06">The people</Chapter>
+          <Chapter n="05">The people</Chapter>
           <h2 className="display text-[clamp(1.9rem,3.6vw,3rem)]">
             {REVIEWERS} professors and native speakers. One attack bank.
           </h2>

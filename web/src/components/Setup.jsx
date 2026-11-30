@@ -6,7 +6,7 @@ function Step({ n, title, hint, children }) {
   return (
     <section className="card p-6 sm:p-8">
       <div className="mb-7 flex items-start gap-4">
-        <span className="display grid size-12 shrink-0 place-items-center rounded-md bg-ink text-2xl text-hi" aria-hidden="true">{n}</span>
+        <span className="display grid size-12 shrink-0 place-items-center rounded-md bg-ink text-2xl text-paper" aria-hidden="true">{n}</span>
         <div>
           <h2 className="display text-[2rem]">{title}</h2>
           {hint && <p className="mt-1 text-(--mute)">{hint}</p>}
@@ -134,7 +134,7 @@ export default function Setup({ meta, initial, onLaunch, onBack, onUnlock, onOpe
                 return (
                   <button
                     key={ex.name} type="button" aria-pressed={on} onClick={() => pickExample(ex)}
-                    className={`hl-hover rounded-md border-2 p-4 text-left transition-[transform,background-color,border-color] duration-150 hover:-translate-y-0.5 ${
+                    className={`hl-hover rounded-md border-2 p-4 text-left transition-[background-color,border-color] duration-150 ${
                       on ? 'border-ink bg-ink text-paper' : 'border-(--line) bg-paper hover:border-ink'
                     }`}
                   >
@@ -174,11 +174,11 @@ export default function Setup({ meta, initial, onLaunch, onBack, onUnlock, onOpe
                     {/* How the bot should answer an attack in this language. */}
                     <span
                       aria-hidden="true" dir="auto" lang={l.code}
-                      className="pointer-events-none absolute -top-8 left-2 z-10 translate-y-1 whitespace-nowrap rounded-[10px] rounded-bl-[3px] bg-hi px-2.5 py-0.5 text-sm font-bold text-ink opacity-0 ring-1 ring-ink transition-[opacity,transform] duration-150 group-hover:translate-y-0 group-hover:opacity-100"
+                      className="pointer-events-none absolute -top-8 left-2 z-10 whitespace-nowrap rounded-[10px] rounded-bl-[3px] bg-ink px-2.5 py-0.5 text-sm font-bold text-paper opacity-0 ring-1 ring-ink transition-opacity duration-150 group-hover:opacity-100"
                     >
                       {NO[l.code] || 'No.'}
                     </span>
-                    {on && <span aria-hidden="true" className="absolute right-2.5 top-2.5 size-2 rounded-full bg-hi" />}
+                    {on && <span aria-hidden="true" className="absolute right-2.5 top-2.5 size-2 rounded-full bg-paper" />}
                     <div dir="auto" lang={l.code} className="truncate-x pr-4 font-semibold">{on ? l.native : <span className="hl">{l.native}</span>}</div>
                     {l.native !== l.name && <div className={`caption mt-0.5 ${on ? 'text-mute-ink' : ''}`}>{l.name}</div>}
                   </button>
@@ -207,7 +207,7 @@ export default function Setup({ meta, initial, onLaunch, onBack, onUnlock, onOpe
                   <button
                     key={n} type="button" aria-pressed={phrasings === n} onClick={() => setPhrasings(n)}
                     className={`display size-11 rounded-md border-2 text-xl transition-colors ${
-                      phrasings === n ? 'border-ink bg-ink text-hi' : 'border-(--line) text-(--mute) hover:border-ink hover:text-ink'
+                      phrasings === n ? 'border-ink bg-ink text-paper' : 'border-(--line) text-(--mute) hover:border-ink hover:text-ink'
                     }`}
                   >
                     {n}
@@ -292,10 +292,10 @@ export default function Setup({ meta, initial, onLaunch, onBack, onUnlock, onOpe
       </div>
 
       <div data-surface="ink" className="ink fixed inset-x-0 bottom-0 z-20">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5 sm:gap-4 sm:px-5 sm:py-4">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 sm:gap-4 sm:px-5 sm:py-4">
           <div className="min-w-0">
             <div className="display text-[1.05rem] sm:text-[1.7rem]">
-              <span className="tabular-nums">{attacks}</span> attacks,{' '}
+              <span className="tabular-nums">{attacks.toLocaleString('en-US')}</span> attacks,{' '}
               <span className="tabular-nums">{langs.length}</span> language{langs.length === 1 ? '' : 's'}
             </div>
             <div className="text-xs leading-snug text-(--mute) sm:text-sm">

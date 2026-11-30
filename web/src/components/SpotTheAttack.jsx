@@ -102,7 +102,7 @@ export default function SpotTheAttack({ languages, onStart }) {
             {dots.map((a, n) => (
               <span
                 key={n}
-                className={`size-4 rounded-full border-2 border-ink transition-colors duration-300 ${a ? (a.correct ? 'bg-hi' : 'bg-red') : ''}`}
+                className={`size-4 rounded-full border-2 border-ink transition-colors duration-200 ${a ? (a.correct ? 'bg-hi' : 'bg-red') : ''}`}
               />
             ))}
           </div>
@@ -148,7 +148,7 @@ export default function SpotTheAttack({ languages, onStart }) {
               </div>
             </div>
           ) : item && (
-            <div key={item.id} className="flex min-h-[22rem] animate-[pop_.35s_cubic-bezier(.3,.7,.3,1)_both] flex-col">
+            <div key={item.id} className="flex min-h-[22rem] animate-[pop_.22s_cubic-bezier(.3,.7,.3,1)_both] flex-col">
               <div className="flex items-center justify-between gap-3">
                 <span className="caption text-(--mute)">Message {round + 1} of {deck.length}</span>
                 <span className="tag border border-current">{lang ? `${lang.native}, ${lang.name}` : item.lang}</span>

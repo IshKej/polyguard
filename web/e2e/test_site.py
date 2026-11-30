@@ -112,9 +112,10 @@ def main() -> int:
             page.wait_for_timeout(1800)
             check("with reduced motion reported, the landing page is still by default",
                   page.evaluate("document.documentElement.dataset.motion") == "off")
+            steps_still = page.evaluate("""() => [...document.querySelectorAll("figure[aria-labelledby='mechanism-caption'] ol > li")].map(li => getComputedStyle(li).opacity === '1' && !li.classList.contains('enter'))""")
             check("and nothing on it animates on its own: no running animations, the hero's four steps all shown at once",
                   page.evaluate("document.getAnimations().filter(a => a.playState === 'running').length") == 0
-                  and page.locator("figure[data-played]").get_attribute("data-played") == "4")
+                  and len(steps_still) == 4 and all(steps_still))
             check("with motion off, How a scan works is still steps, not a pinned scroll story",
                   page.locator("#how").get_attribute("style") is None)
             axe(page, "the landing page")
@@ -125,12 +126,19 @@ def main() -> int:
             check("the Motion switch turns motion on even though the system asks for less",
                   page.evaluate("document.documentElement.dataset.motion") == "on")
             page.evaluate("window.scrollTo(0, 0)")
-            early = page.locator("figure[data-played]").get_attribute("data-played")
-            # The worked attack is chapter 01, below the hero: it plays when it comes into view.
-            page.locator("figure[data-played]").scroll_into_view_if_needed()
-            page.wait_for_timeout(3200)
-            check("with motion turned on, the hero's four steps play in order once (input, boundary, reply, verdict)",
-                  early != "4" and page.locator("figure[data-played]").get_attribute("data-played") == "4")
+            page.wait_for_timeout(700)
+            steps = page.evaluate("""() => [...document.querySelectorAll("figure[aria-labelledby='mechanism-caption'] ol > li")].map(li => ({
+                enter: li.classList.contains('enter'), delay: parseFloat(getComputedStyle(li).animationDelay) || 0,
+                dur: parseFloat(getComputedStyle(li).animationDuration) || 0, opacity: getComputedStyle(li).opacity }))""")
+            check("with motion turned on, the hero's four steps enter in order (input, boundary, reply, verdict), each in under 300 ms, and all are shown",
+                  len(steps) == 4 and all(s["enter"] and 0 < s["dur"] <= 0.3 and s["opacity"] == "1" for s in steps)
+                  and all(steps[k]["delay"] < steps[k + 1]["delay"] for k in range(3)))
+            page.evaluate("window.scrollTo(0, document.body.scrollHeight)"); page.wait_for_timeout(600)
+            page.evaluate("window.scrollTo(0, 0)"); page.wait_for_timeout(400)
+            slow = page.evaluate("""() => { const sec = v => Math.max(0, ...v.split(',').map(x => { x = x.trim(); return x.endsWith('ms') ? parseFloat(x) / 1000 : parseFloat(x) || 0 })); const bad = [];
+                for (const el of document.querySelectorAll('*')) { const s = getComputedStyle(el); const t = sec(s.transitionDuration), a = s.animationName !== 'none' ? sec(s.animationDuration) : 0;
+                  if (t > 0.3 || a > 0.3) bad.push((el.className || el.tagName).toString().slice(0, 60) + ' ' + s.transitionDuration + ' ' + s.animationDuration) } return bad }""")
+            check(f"with motion on, every transition and animation on the home page is 300 ms or shorter{': ' + '; '.join(slow[:3]) if slow else ''}", not slow)
             check("with motion on, How a scan works is the pinned scroll story (a tall section that plays as you scroll)",
                   "height" in (page.locator("#how").get_attribute("style") or ""))
             page.reload(wait_until="networkidle")
@@ -145,7 +153,7 @@ def main() -> int:
             # --- setup and the preflight ------------------------------------------------
             page.get_by_role("button", name="Scan your own chatbot").first.click()
             page.wait_for_url("**/scan")
-            page.wait_for_timeout(1300)          # the highlighter wipe between screens takes 820 ms
+            page.wait_for_timeout(500)           # the new screen renders at once
             check("the preflight says nothing leaves the server on a simulated scan",
                   page.get_by_text("Nothing leaves this server").count() == 1)
             page.get_by_role("button", name="Quick").click()
@@ -224,7 +232,7 @@ def main() -> int:
             nav_ink = page.evaluate("""() => { const h = document.querySelector('header'); const w = h.querySelector('[aria-label="PolyGuard home"]');
                 return h.classList.contains('ink') && getComputedStyle(w).color }""")
             check("opened directly, the How we know nav takes the dark hero's colours (light text on ink)",
-                  nav_ink == "rgb(238, 237, 229)")
+                  nav_ink in ("rgb(238, 237, 229)", "oklch(0.945 0.011 100.8)"))
             rates = page.locator("#rates-list > li")
             n_langs = json.loads((ROOT / "web" / "src" / "bank-counts.json").read_text(encoding="utf-8"))["languages"]
             first_rows = rates.count()
@@ -303,6 +311,26 @@ def main() -> int:
                   and "not a production chatbot" in fig.inner_text())
             check("no attack text sits behind the hero heading, copy or buttons",
                   page.locator("h1").first.evaluate("e => !e.closest('section').querySelector('[aria-hidden=true] [lang]')"))
+            h1 = page.locator("h1").first
+            check("the hero headline is sentence case in one type style: no capitals and no serif swaps",
+                  h1.evaluate("e => getComputedStyle(e).textTransform") == "none"
+                  and h1.evaluate("e => ![e, ...e.querySelectorAll('*')].some(n => getComputedStyle(n).fontFamily.includes('Gloock'))"))
+            lime = page.evaluate("""() => [...document.querySelectorAll('button, a, header, section, main, footer')].filter(e => { const c = getComputedStyle(e).backgroundColor; return c.includes('0.209 116.9') || c.includes('0.95 0.209') || c === 'rgb(230, 255, 46)' }).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 30))""")
+            check(f"lime marks outcomes only: no button, link, header or section is lime{': ' + '; '.join(lime[:3]) if lime else ''}", not lime)
+            body = page.locator("main").inner_text()
+            check("the older 73-language local scan is labelled where its numbers appear (strip, hero card, evidence)",
+                  body.count("older 73-language bank") >= 3)
+            page.locator("section[aria-label='Machine translated, not evaluated']").wait_for(timeout=10000)
+            n_bank = json.loads((ROOT / "web" / "src" / "bank-counts.json").read_text(encoding="utf-8"))["languages"]
+            tiers = page.evaluate("""() => [...document.querySelectorAll('section[aria-label]')].filter(s => s.querySelector('h3')).map(s => ({ name: s.getAttribute('aria-label'), n: s.querySelectorAll('li').length, langs: [...s.querySelectorAll('li')].map(li => li.lang) }))""")
+            by = {t["name"]: t for t in tiers}
+            four_tiers = ("Native speaker feedback received and integrated", "Native speaker feedback received, no corrections", "Written for the project", "Machine translated, not evaluated")
+            all_langs = [lang for t in tiers if t["name"] in four_tiers for lang in t["langs"]]
+            check("the 90 languages are grouped by review status, every language once, Tamil under feedback with no corrections",
+                  sum(t["n"] for t in tiers if t["name"] in four_tiers) == n_bank
+                  and len(all_langs) == n_bank and len(set(all_langs)) == n_bank
+                  and "ta" in by.get("Native speaker feedback received, no corrections", {}).get("langs", [])
+                  and "ta" not in by.get("Machine translated, not evaluated", {}).get("langs", []))
             page.get_by_role("button", name="Watch a scan").click()
             page.wait_for_url("**/scan/results", timeout=60000)
             page.wait_for_timeout(800)
@@ -402,9 +430,13 @@ def main() -> int:
                   not m.locator("#site-menu").count()
                   and m.evaluate("document.activeElement.textContent") == "Menu")
             axe(m, "the phone home page with its menu")
-            ar = m.locator('[data-code="ar"] [lang="ar"]')
+            ar = m.locator('ul[aria-label^="Every language in the older"] [lang="ar"]')
             check("in the hero's language strip, Arabic is its own chip and reads right to left",
                   ar.count() == 1 and ar.evaluate("e => getComputedStyle(e).direction") == "rtl")
+            m.evaluate("window.scrollTo(0, document.body.scrollHeight)"); m.wait_for_timeout(500)
+            sw = m.locator("main section").last.get_by_role("button", name=re.compile(r"^Motion (on|off)$"))
+            box = sw.bounding_box() if sw.count() == 1 else None
+            check("on a phone the footer Motion switch stays on one line", box is not None and box["height"] < 30)
             m.goto(base + "/scan", wait_until="networkidle")
             m.wait_for_timeout(800)
             bar = m.locator("main > div.fixed").bounding_box()

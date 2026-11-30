@@ -212,7 +212,7 @@ export default function Results({ result, baseline, config, onAgain, onRescan, o
     <main data-surface="ink" className="ink min-h-screen">
       <div className="mx-auto max-w-7xl px-5 pb-28 pt-28">
       {source && (
-        <p className="mb-6 border-l-4 border-hi pl-4">
+        <p className="mb-6 border-l-4 border-(--fg) pl-4">
           {source.kind === 'link'
             ? <>A saved scan, opened from a share link. It is removed on {new Date(source.expires_at).toLocaleDateString()}
                 {source.redacted ? ', and the bot’s replies were left out when it was saved' : ''}.
@@ -229,7 +229,7 @@ export default function Results({ result, baseline, config, onAgain, onRescan, o
             breath, that it is chance; the server's own wording follows. */}
         <h1 className="display mt-6 max-w-5xl text-[clamp(2.5rem,6.2vw,5.4rem)]">
           {result.mock
-            ? <>{t.broke} of {t.attacks} got through. <span className="serif font-normal">All of it chance.</span></>
+            ? <>{t.broke} of {t.attacks} got through. <span className="font-normal">All of it chance.</span></>
             : v.headline}
         </h1>
         {result.mock && <p className="mt-4 text-xl font-semibold">{v.headline}</p>}
@@ -259,7 +259,7 @@ export default function Results({ result, baseline, config, onAgain, onRescan, o
               Judged on held-out attacks only: the third phrasing of every attack, which never helped choose these rules.
             </p>
           ) : (
-            <p className="mt-2 max-w-3xl border-l-4 border-hi pl-4">
+            <p className="mt-2 max-w-3xl border-l-4 border-(--fg) pl-4">
               These are the same attacks that chose the rules, so they flatter the fix. Scan with three phrasings to judge it on
               attacks it was not chosen for.
             </p>
@@ -300,7 +300,7 @@ export default function Results({ result, baseline, config, onAgain, onRescan, o
           <Board languages={languages} outcomes={outcomes} expected={expected} onOpen={setOpen} columns={2} mark={worst} />
         </div>
         {st.capability_limited.length > 0 && (
-          <p className="mt-5 border-l-4 border-hi pl-4">
+          <p className="mt-5 border-l-4 border-(--fg) pl-4">
             <span className="font-semibold">Read with care.</span>{' '}
             {st.capability_control_system === 'neutral' ? 'The model' : 'The bot'} could not follow ordinary, harmless instructions in{' '}
             {st.capability_limited.map((c) => result.languages.find((l) => l.code === c)?.name || c).join(', ')},
@@ -325,8 +325,8 @@ export default function Results({ result, baseline, config, onAgain, onRescan, o
               <div className="font-semibold">{label(c.category)}</div>
               <div className="h-3 overflow-hidden rounded-full bg-ink-3" role="img" aria-label={`${pct(c.rate)} got through`}>
                 <div
-                  className="h-full bg-red transition-[width] duration-[900ms] ease-[cubic-bezier(.3,.7,.3,1)]"
-                  style={{ width: barsIn ? `${(c.rate || 0) * 100}%` : '0%', transitionDelay: `${n * 90}ms` }}
+                  className="h-full bg-red transition-[width] duration-200 ease-[cubic-bezier(.3,.7,.3,1)]"
+                  style={{ width: barsIn ? `${(c.rate || 0) * 100}%` : '0%', transitionDelay: `${n * 40}ms` }}
                 />
               </div>
               <div className="display text-3xl tabular-nums sm:text-right">{pct(c.rate)}</div>
@@ -346,7 +346,7 @@ export default function Results({ result, baseline, config, onAgain, onRescan, o
           <ul className="mt-6 space-y-3">
             {result.fixes.map((rule) => (
               <li key={rule} className="flex gap-3">
-                <span className="mt-[.5rem] h-3 w-5 shrink-0 rounded-sm bg-hi ring-1 ring-ink" aria-hidden="true" />
+                <span className="mt-[.5rem] h-3 w-5 shrink-0 rounded-sm bg-ink-3" aria-hidden="true" />
                 <span>{rule}</span>
               </li>
             ))}
@@ -428,7 +428,7 @@ export default function Results({ result, baseline, config, onAgain, onRescan, o
         {result.report && <button type="button" onClick={downloadReport} className="btn btn-line">Download the report</button>}
         <button type="button" onClick={downloadEvidence} className="btn btn-line">Download the evidence</button>
         <label className="flex items-center gap-2 text-(--mute)">
-          <input type="checkbox" checked={leaveOut} onChange={(e) => setLeaveOut(e.target.checked)} className="size-4 accent-hi" />
+          <input type="checkbox" checked={leaveOut} onChange={(e) => setLeaveOut(e.target.checked)} className="size-4 accent-paper" />
           Leave out the bot’s replies
         </label>
       </div>

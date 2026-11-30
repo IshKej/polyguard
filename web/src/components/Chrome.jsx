@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { NO } from '../lib/languages'
-import { isMotionOff, setMotionOff, useMotionOff } from '../lib/motion'
+import { setMotionOff, useMotionOff } from '../lib/motion'
 
 const REPO = 'https://github.com/IshKej/polyguard'
 
-// Turns the page's motion off and on: the 3D bubble, the smooth scroll, the
-// scroll story, the hero cycle. Remembered on this device.
+// Turns the page's motion off and on: the smooth scroll, the scroll story, the
+// entrances. Remembered on this device.
 export function MotionSwitch({ className = '' }) {
   const off = useMotionOff()
   return (
     <button
       type="button" onClick={() => setMotionOff(!off)} aria-pressed={!off}
       title={off ? 'Turn the animations back on' : 'Stop the animations'}
-      className={`hl-hover caption ${className}`}
+      className={`hl-hover caption whitespace-nowrap ${className}`}
     >
       <span className="hl">Motion {off ? 'off' : 'on'}</span>
     </button>
@@ -69,7 +68,7 @@ export function Nav({ live, loaded, onHome, onScan, onMethod, onReview, showScan
   const { surface, scrolled, hidden } = useNavState(36, [view])
   return (
     <header
-      className={`${surface} fixed inset-x-0 top-0 z-30 transition-[transform,background-color] duration-300 ${scrolled ? 'border-b border-(--line)' : ''} ${hidden ? '-translate-y-full' : ''}`}
+      className={`${surface} fixed inset-x-0 top-0 z-30 transition-[transform,background-color] duration-200 ${scrolled ? 'border-b border-(--line)' : ''} ${hidden ? '-translate-y-full' : ''}`}
       style={scrolled ? undefined : { background: 'transparent' }}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
@@ -101,7 +100,7 @@ export function Nav({ live, loaded, onHome, onScan, onMethod, onReview, showScan
             <span className="hl">GitHub</span>
           </a>
           {showScan && (
-            <button type="button" onClick={onScan} className={`btn btn-sm hidden md:inline-flex ${surface === 'on-hi' ? 'btn-solid' : 'nav-hi'}`}>
+            <button type="button" onClick={onScan} className="btn btn-sm btn-solid hidden md:inline-flex">
               Scan your own chatbot
             </button>
           )}
@@ -140,13 +139,13 @@ function MobileMenu({ onMethod, onScan, onReview }) {
       <button
         ref={button} type="button" aria-expanded={open} aria-controls="site-menu"
         onClick={() => setOpen((o) => !o)}
-        className="btn btn-sm min-h-11 min-w-11 nav-hi"
+        className="btn btn-sm btn-solid min-h-11 min-w-11"
       >
         {open ? 'Close' : 'Menu'}
       </button>
       {open && (
         <nav id="site-menu" ref={panel} aria-label="Site"
-             className="paper absolute right-0 top-full mt-2 w-64 border-2 border-ink py-2 shadow-[4px_4px_0_var(--ink)]">
+             className="paper absolute right-0 top-full mt-2 w-64 overflow-hidden rounded-[10px] border border-(--line) py-2 shadow-[0_10px_30px_rgb(0_0_0/0.18)]">
           {onMethod && <button type="button" onClick={go(onMethod)} className={item}>How we know</button>}
           {onScan && <button type="button" onClick={go(onScan)} className={item}>Scan your own chatbot</button>}
           {onReview && <button type="button" onClick={go(onReview)} className={item}>Translation review</button>}
@@ -154,41 +153,6 @@ function MobileMenu({ onMethod, onScan, onReview }) {
           <a href={REPO} target="_blank" rel="noopener" className={item}>GitHub</a>
         </nav>
       )}
-    </div>
-  )
-}
-
-const LOADER_KEY = 'polyguard.seen'
-const CYCLE = ['en', 'hi', 'es', 'ar', 'zh', 'ru', 'ja', 'fr', 'ko', 'gu']
-
-// First visit only: one second of highlighter, the word "no" turning over in
-// language after language. Skipped with motion off and on later visits.
-export function Loader() {
-  const [show, setShow] = useState(() => {
-    if (isMotionOff()) return false
-    try { return !sessionStorage.getItem(LOADER_KEY) } catch { return false }
-  })
-  const [n, setN] = useState(0)
-  const [leaving, setLeaving] = useState(false)
-
-  useEffect(() => {
-    if (!show) return undefined
-    try { sessionStorage.setItem(LOADER_KEY, '1') } catch { /* private mode */ }
-    const tick = setInterval(() => setN((x) => x + 1), 90)
-    const out = setTimeout(() => setLeaving(true), 1050)
-    const done = setTimeout(() => setShow(false), 1550)
-    return () => { clearInterval(tick); clearTimeout(out); clearTimeout(done) }
-  }, [show])
-
-  if (!show) return null
-  const code = CYCLE[n % CYCLE.length]
-  return (
-    <div
-      className={`on-hi fixed inset-0 z-[60] grid place-items-center transition-transform duration-500 ease-[cubic-bezier(.7,0,.2,1)] ${leaving ? '-translate-y-full' : ''}`}
-      aria-hidden="true"
-    >
-      <div dir="auto" lang={code} className="display text-[clamp(4rem,14vw,10rem)] normal-case">{NO[code]}</div>
-      <div className="caption absolute bottom-8 left-1/2 -translate-x-1/2">Learning to say no</div>
     </div>
   )
 }

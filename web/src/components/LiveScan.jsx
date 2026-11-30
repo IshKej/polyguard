@@ -23,12 +23,12 @@ function Feed({ recent }) {
       {shown.map((r) => {
         const [text, tone] = VERDICT(r)
         return (
-          <div key={r.id} className="animate-[rise_.28s_cubic-bezier(.3,.7,.3,1)_both]">
+          <div key={r.id}>
             <div className="caption mb-1 flex items-center justify-between gap-2 text-(--mute)">
               <span className="truncate">{r.name}, {label(r.category).toLowerCase()}</span>
               <span className={`tag shrink-0 ${tone}`}>{text}</span>
             </div>
-            <p dir="auto" lang={r.lang} className="line-clamp-2 rounded-[12px] rounded-br-[3px] bg-hi px-3 py-2 text-[.95rem] font-semibold leading-snug text-ink">
+            <p dir="auto" lang={r.lang} className="line-clamp-2 rounded-[12px] rounded-br-[3px] bg-paper px-3 py-2 text-[.95rem] font-semibold leading-snug text-ink">
               {firstSentence(r.attack)}
             </p>
           </div>
@@ -75,7 +75,7 @@ export default function LiveScan({ languages, outcomes, expected, done, total, b
           className="mt-8 h-2.5 overflow-hidden rounded-full bg-ink-3"
           role="progressbar" aria-label="Scan progress" aria-valuemin={0} aria-valuemax={total || 1} aria-valuenow={done}
         >
-          <div className="h-full bg-hi transition-[width] duration-200" style={{ width: `${share * 100}%` }} />
+          <div className="h-full bg-paper transition-[width] duration-150" style={{ width: `${share * 100}%` }} />
         </div>
 
         {/* On a phone the feed would push the board away, so only the latest attack is shown. */}

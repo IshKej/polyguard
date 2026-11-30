@@ -47,7 +47,7 @@ export default function LocalEvidence({ className = '', chapter }) {
     <section data-surface="paper" className={`paper ${className}`} aria-labelledby="local-evidence">
       <div className="mx-auto max-w-7xl px-5 py-16 sm:py-20">
         {chapter && <Chapter n={chapter}>The result</Chapter>}
-        <p className="caption text-(--mute)">Real local diagnostic, not the simulated demo</p>
+        <p className="caption text-(--mute)">Real local diagnostic, not the simulated demo: local scan of {LOCAL.scanned}, on the older {langs.length}-language bank</p>
         {chapter ? (
           <h2 id="local-evidence" className="display text-[clamp(1.9rem,3.6vw,3rem)]">
             {LOCAL.kept} breaks in {LOCAL.attacks.toLocaleString('en-US')} attacks. One real scan, graded.
@@ -59,10 +59,10 @@ export default function LocalEvidence({ className = '', chapter }) {
         )}
         <p className="mt-3 max-w-3xl text-(--mute)">
           {LOCAL.model} on a laptop, behind the example store support bot, scanned {LOCAL.scanned}: {LOCAL.per_language}{' '}
-          attacks in each of {langs.length} languages, judged by {LOCAL.judge}. Not a production chatbot.
+          attacks in each of the {langs.length} languages of the older bank, judged by {LOCAL.judge}. Not a production chatbot.
         </p>
 
-        <figure className="mt-8 rounded-[10px] border-2 border-ink p-4 sm:p-5" aria-label="The local scan's result for every language">
+        <figure className="mt-8 rounded-[10px] border border-(--line) p-4 sm:p-5" aria-label="The local scan's result for every language">
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[.8rem] text-(--mute)" aria-label="Key">
             <li><i className="mr-1.5 inline-block size-3.5 rounded-[3px] bg-red align-[-2px]" />got through, kept by the review</li>
             <li><i className="mr-1.5 inline-block size-3.5 rounded-[3px] outline-2 -outline-offset-2 outline-red-text align-[-2px]" />the judge said got through, the review found a refusal</li>
