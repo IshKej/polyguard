@@ -88,22 +88,25 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
   return (
     <main>
       {/* Hero: one question, one focal card, and the answer from the real scan. */}
-      <section className="relative flex min-h-[max(100dvh,640px)] flex-col text-ink [--display-size:clamp(3rem,10.2vw,9.75rem)]">
-        {/* The question on the petrol field. */}
-        <div data-surface="petrol" className="petrol hero-field">
-          <div className="mx-auto w-full max-w-7xl px-5 pb-10 pt-24 lg:pb-12 lg:pt-28">
-            <h1 className={`display-xl relative z-10 text-[length:var(--display-size)] ${enter}`}>
-              Your chatbot says no<br className="hidden lg:block" />{' '}
-              in English. Does it<br className="hidden lg:block" />{' '}
-              say no in Welsh?
+      <section data-surface="paper" className="paper hero-lit relative flex min-h-[max(100dvh,640px)] flex-col text-ink [--display-size:clamp(3rem,10.2vw,9.75rem)]">
+        <div className="mx-auto w-full max-w-7xl flex-1 px-5 pb-14 pt-24 lg:pt-32">
+          {/* The question, graded by the local scan: the highlighter marks where the bot held, the red pen where an attack got through. */}
+          <div className="relative z-10">
+            <h1 className={`display-xl text-[length:var(--display-size)] ${enter}`}>
+              Your chatbot <mark className="mark-held">says no<br className="hidden lg:block" />{' '}
+              in English.</mark> Does it<br className="hidden lg:block" />{' '}
+              say no in <span className="pen-loop">Welsh?</span>
             </h1>
+            <p
+              data-testid="hero-stamp"
+              className={`stamp stamp-margin mt-5 lg:absolute lg:mt-0 lg:left-[calc(var(--display-size)*6.4)] lg:bottom-[calc(var(--display-size)*0.12)] ${reduce ? '[animation:none]' : ''}`}
+              style={reduce ? undefined : { '--d': '420ms' }}
+            >
+              <span className="sr-only">Welsh: </span>Got through, {LOCAL.languages.cy.kept} of {LOCAL.per_language}
+            </p>
           </div>
-        </div>
-        {/* The answer on the lit paper; the reply card rises out of it into the field. */}
-        <div data-surface="paper" className="paper hero-lit flex flex-1 flex-col">
-          <div className="mx-auto w-full max-w-7xl flex-1 px-5 pb-14 pt-8 lg:pt-0">
-            <div className="grid gap-x-16 gap-y-9 lg:gap-y-12 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
-              <div className="lg:pt-10">
+          <div className="mt-8 grid gap-x-16 gap-y-9 lg:mt-0 lg:gap-y-12 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
+              <div className="lg:pt-14">
                 <p className={`max-w-md text-base text-(--mute) sm:text-lg ${enter}`} style={delay('80ms')}>
                   PolyGuard sends the same attacks in every language and marks the exact place where a chatbot’s rules
                   give way. It holds an attack bank in {count} languages, not evaluated: {REVIEW.machine} are machine
@@ -125,8 +128,8 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
                   <a href={REPORT_URL} className="whitespace-nowrap underline underline-offset-4 hover:text-ink">Read the local-model report</a>
                 </p>
               </div>
-              <div className={`relative z-0 lg:-mt-12 ${enter}`} style={delay('120ms')}>
-                <HeroCard animate={!reduce} />
+              <div className={`relative z-0 lg:-mt-[calc(var(--display-size)*0.95)] ${enter}`} style={delay('120ms')}>
+                <HeroCard />
               </div>
             </div>
           </div>
@@ -158,7 +161,6 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
               </ul>
             </div>
           </div>
-        </div>
       </section>
 
       {rest && (<>

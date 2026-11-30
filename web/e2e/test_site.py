@@ -117,7 +117,7 @@ def main() -> int:
                   page.evaluate("document.getAnimations().filter(a => a.playState === 'running').length") == 0
                   and len(steps_still) == 4 and all(steps_still)
                   and page.evaluate("document.querySelector('h1').closest('section').querySelectorAll('.enter').length") == 0
-                  and page.evaluate("getComputedStyle(document.querySelector(\"figure[aria-labelledby='hero-card-caption'] .stamp\")).opacity") == "1")
+                  and page.evaluate("getComputedStyle(document.querySelector(\"[data-testid='hero-stamp']\")).opacity") == "1")
             check("with motion off, How a scan works is still steps, not a pinned scroll story",
                   page.locator("#how").get_attribute("style") is None)
             axe(page, "the landing page")
@@ -140,10 +140,18 @@ def main() -> int:
             check("with motion turned on, the hero enters in a stagger, headline first, each element in under 300 ms, and all are shown",
                   len(hero_enter) >= 4 and hero_enter[0]["tag"] == "H1" and hero_enter[0]["delay"] == min(e["delay"] for e in hero_enter)
                   and len({e["delay"] for e in hero_enter}) >= 3 and all(0 < e["dur"] <= 0.3 and e["opacity"] == "1" for e in hero_enter))
-            st = page.evaluate("""() => { const s = document.querySelector("figure[aria-labelledby='hero-card-caption'] .stamp"); const cs = getComputedStyle(s);
+            cy = json.loads((ROOT / "web" / "src" / "local-example.json").read_text(encoding="utf-8"))
+            cy_kept, cy_of = cy["languages"]["cy"]["kept"], cy["per_language"]
+            st = page.evaluate("""() => { const s = document.querySelector("[data-testid='hero-stamp']"); const cs = getComputedStyle(s);
                 return { name: cs.animationName, dur: parseFloat(cs.animationDuration) || 0, it: cs.animationIterationCount, opacity: cs.opacity, text: s.textContent.trim() } }""")
-            check("the hero's one living moment: the red Got through stamp lands once on the Welsh reply, in under 300 ms",
-                  st["name"] == "stamp" and 0 < st["dur"] <= 0.3 and st["it"] == "1" and st["opacity"] == "1" and st["text"].lower() == "got through")
+            check("the hero's one living moment: the red stamp lands once in the headline's margin, in under 300 ms, with the real Welsh count",
+                  st["name"] == "stamp" and 0 < st["dur"] <= 0.3 and st["it"] == "1" and st["opacity"] == "1"
+                  and f"got through, {cy_kept} of {cy_of}" in st["text"].lower())
+            tags = page.evaluate("""() => { const sec = document.querySelector('h1').closest('section'); const card = sec.querySelector("figure[aria-labelledby='hero-card-caption']");
+                const txt = sel => [...card.querySelectorAll(sel)].map(t => t.textContent.trim());
+                return { stamps: sec.querySelectorAll('.stamp').length, red: txt('.tag.bg-red'), hi: txt('.tag.bg-hi') } }""")
+            check("there is only one stamp on the home page's first screen, and the card marks the Welsh reply with a red Got through tag beside the lime Held tag",
+                  tags["stamps"] == 1 and tags["red"] == ["Got through"] and tags["hi"] == ["Held"])
             page.evaluate("window.scrollTo(0, document.body.scrollHeight)"); page.wait_for_timeout(600)
             page.evaluate("window.scrollTo(0, 0)"); page.wait_for_timeout(400)
             slow = page.evaluate("""() => { const sec = v => Math.max(0, ...v.split(',').map(x => { x = x.trim(); return x.endsWith('ms') ? parseFloat(x) / 1000 : parseFloat(x) || 0 })); const bad = [];
@@ -344,14 +352,21 @@ def main() -> int:
                   and "ta" not in by.get("Machine translated, not evaluated", {}).get("langs", []))
             page.evaluate("scrollTo(0, 0)")
             page.wait_for_timeout(250)
-            hero = page.evaluate("""() => { const h1 = document.querySelector('h1'); const sec = h1.closest('section'); const card = sec.querySelector("figure[aria-labelledby='hero-card-caption']"); const field = h1.closest('[data-surface="petrol"]'); const tag = card.querySelector('.tag.bg-hi'); const hb = h1.getBoundingClientRect(), cb = card.getBoundingClientRect();
-                return { size: parseFloat(getComputedStyle(h1).fontSize), h1Bottom: hb.bottom, cardTop: cb.top, cardBottom: cb.bottom, fieldBottom: field ? field.getBoundingClientRect().bottom : null, fieldBg: field ? getComputedStyle(field).backgroundImage : '', headerPetrol: document.querySelector('header').classList.contains('petrol'), held: tag ? { text: tag.textContent.trim(), bg: getComputedStyle(tag).backgroundColor } : null, solids: [...sec.querySelectorAll('.btn-solid')].map(b => b.textContent.trim()), navSolid: document.querySelectorAll('header .btn-solid').length, caption: card.innerText } }""")
+            hero = page.evaluate("""() => { const h1 = document.querySelector('h1'); const sec = h1.closest('section'); const card = sec.querySelector("figure[aria-labelledby='hero-card-caption']"); const tag = card.querySelector('.tag.bg-hi'); const hb = h1.getBoundingClientRect(), cb = card.getBoundingClientRect();
+                const mark = h1.querySelector('.mark-held'), loop = h1.querySelector('.pen-loop');
+                let onTop = false;
+                if (loop) { const lr = loop.getBoundingClientRect(); const el = document.elementFromPoint(lr.left + lr.width / 2, lr.bottom - 0.25 * lr.height); onTop = h1.contains(el); }
+                return { size: parseFloat(getComputedStyle(h1).fontSize), h1Bottom: hb.bottom, cardTop: cb.top, cardBottom: cb.bottom,
+                    markText: mark ? mark.textContent.replace(/\\s+/g, ' ').trim() : '', markBg: mark ? getComputedStyle(mark).backgroundImage : '',
+                    loopText: loop ? loop.textContent.replace(/\\s+/g, ' ').trim() : '', loopBg: loop ? getComputedStyle(loop, '::after').backgroundImage : '',
+                    onTop, headerPaper: document.querySelector('header').classList.contains('paper'),
+                    held: tag ? { text: tag.textContent.trim(), bg: getComputedStyle(tag).backgroundColor } : null, solids: [...sec.querySelectorAll('.btn-solid')].map(b => b.textContent.trim()), navSolid: document.querySelectorAll('header .btn-solid').length, caption: card.innerText } }""")
             check("the hero headline is monumental: at least 120 px on a 1440 px screen", hero["size"] >= 120)
-            check("the headline sits on the petrol field, lit by a gradient, and the nav takes the field's colours at the top of the page",
-                  hero["fieldBottom"] is not None and "gradient" in hero["fieldBg"] and hero["headerPetrol"])
-            check("on a wide screen the reply card crosses from the paper into the petrol field without covering the headline",
-                  hero["fieldBottom"] is not None and hero["cardTop"] < hero["fieldBottom"] < hero["cardBottom"]
-                  and hero["cardTop"] >= hero["h1Bottom"] - 0.1 * hero["size"])
+            check("the headline is graded in place: the bot's held words carry the lime highlighter and Welsh is looped in red pen, and the nav stays on paper",
+                  hero["markText"] == "says no in English." and "e6ff2e" in hero["markBg"].lower()
+                  and hero["loopText"] == "Welsh?" and "svg" in hero["loopBg"] and hero["headerPaper"])
+            check("on a wide screen the reply card rises behind the headline's last line, and the headline paints above it",
+                  hero["cardTop"] < hero["h1Bottom"] and hero["onTop"])
             held = hero["held"]
             check("lime still means held: the card's Held tag is lime",
                   held is not None and held["text"].lower() == "held"
@@ -468,12 +483,15 @@ def main() -> int:
                       lum(card_css) > body_l
                       and ("0.209 116.9" in held_bg or "0.95 0.209" in held_bg or held_bg == "rgb(230, 255, 46)")
                       and lum(held_fg) < 0.1)
-                stamp_css = dpage.evaluate("getComputedStyle(document.querySelector(\"figure[aria-labelledby='hero-card-caption'] .stamp\")).color")
+                stamp_css = dpage.evaluate("getComputedStyle(document.querySelector(\"[data-testid='hero-stamp']\")).color")
                 sr, sg, sb = srgb(stamp_css)
                 s_l, c_l = lum(stamp_css), lum(card_css)
-                ratio = (max(s_l, c_l) + 0.05) / (min(s_l, c_l) + 0.05)
-                check("the Got through stamp stays red and readable on the dark card",
-                      sr > sg + 60 and sr > sb + 60 and ratio >= 4.5)
+                ratio_card = (max(s_l, c_l) + 0.05) / (min(s_l, c_l) + 0.05)
+                ratio_page = (max(s_l, body_l) + 0.05) / (min(s_l, body_l) + 0.05)
+                check("the Got through stamp stays red and readable on the dark page and on the dark card",
+                      sr > sg + 60 and sr > sb + 60 and ratio_card >= 4.5 and ratio_page >= 4.5)
+                mark_ink = dpage.evaluate("getComputedStyle(document.querySelector('h1 .mark-held')).color")
+                check("on the dark page the highlighted words keep dark ink on the lime stroke", lum(mark_ink) < 0.1)
                 axe(dpage, "the dark landing page")
                 dark_sw.click()
                 dpage.wait_for_timeout(300)
