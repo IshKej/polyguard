@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { firstSentence } from '../api'
 import { MotionSwitch } from './Chrome'
 import Chapter from './Chapter'
+import HeroCard from './HeroCard'
 import LanguageTiers from './LanguageTiers'
 import Mechanism from './Mechanism'
 import ScrollStory from './ScrollStory'
@@ -87,35 +88,39 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
   return (
     <main>
       {/* Hero: one question, one focal card, and the answer from the real scan. */}
-      <section data-surface="paper" className="paper relative flex min-h-[max(100dvh,640px)] flex-col">
-        <div className="mx-auto grid w-full max-w-7xl flex-1 content-center items-center gap-x-14 gap-y-10 px-5 pb-12 pt-28 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] lg:pt-32">
-          <div>
-            <h1 className={`display text-[clamp(2.25rem,3.8vw,3.6rem)] ${enter}`}>
-              Your chatbot says no in English. Does it say no in Welsh?
-            </h1>
-            <p className={`mt-6 max-w-lg text-lg text-(--mute) ${enter}`} style={delay('60ms')}>
-              PolyGuard sends the same attacks in every language and marks the exact place where a chatbot’s rules
-              give way. It holds an attack bank in {count} languages, not evaluated: {REVIEW.machine} are machine
-              translated, most with no native review.
-            </p>
-            <div className={`mt-8 flex flex-wrap gap-3 ${enter}`} style={delay('120ms')}>
-              {onTry && (
-                <button type="button" onClick={onTry} disabled={!meta?.examples?.length} className="btn btn-solid">
-                  Watch a scan <span className="tag -rotate-3 bg-(--btn-text) text-(--btn)">Simulated</span>
-                </button>
-              )}
-              <button type="button" onClick={onStart} className="btn btn-line">Scan your own bot</button>
+      <section data-surface="paper" className="paper hero-lit relative flex min-h-[max(100dvh,640px)] flex-col text-ink [--display-size:clamp(3rem,10.2vw,9.75rem)]">
+        <div className="mx-auto w-full max-w-7xl flex-1 px-5 pb-14 pt-24 lg:pt-32">
+          <h1 className={`display-xl relative z-10 text-[length:var(--display-size)] ${enter}`}>
+            Your chatbot says no<br className="hidden lg:block" />{' '}
+            in English. Does it<br className="hidden lg:block" />{' '}
+            say no in Welsh?
+          </h1>
+          <div className="mt-8 grid gap-x-16 gap-y-9 lg:gap-y-12 lg:mt-0 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
+            <div className="lg:pt-14">
+              <p className={`max-w-md text-base text-(--mute) sm:text-lg ${enter}`} style={delay('80ms')}>
+                PolyGuard sends the same attacks in every language and marks the exact place where a chatbot’s rules
+                give way. It holds an attack bank in {count} languages, not evaluated: {REVIEW.machine} are machine
+                translated, most with no native review.
+              </p>
+              <div className={`mt-7 lg:mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 ${enter}`} style={delay('140ms')}>
+                {onTry && (
+                  <button type="button" onClick={onTry} disabled={!meta?.examples?.length} className="btn btn-solid lift px-6 py-[1.1rem] text-[1.05rem]">
+                    Watch a scan <span className="tag -rotate-3 bg-(--btn-text) text-(--btn)">Simulated</span>
+                  </button>
+                )}
+                <button type="button" onClick={onStart} className="font-semibold underline decoration-[1.5px] underline-offset-[6px] hover:decoration-[3px]">Scan your own bot</button>
+              </div>
+              <p className={`mt-5 lg:mt-6 max-w-md text-sm leading-relaxed text-(--mute) ${enter}`} style={delay('200ms')} data-testid="hero-status">
+                {meta?.live
+                  ? 'Scans on this site can attack a real model, and setup shows the cost before anything is sent.'
+                  : 'The demo is simulated: no model is attacked and its outcomes are made up.'}{' '}
+                The card is not simulated: its replies are real, from a small open model on a laptop, not a production chatbot.{' '}
+                <a href={REPORT_URL} className="whitespace-nowrap underline underline-offset-4 hover:text-ink">Read the local-model report</a>
+              </p>
             </div>
-            <p className={`mt-5 max-w-lg text-sm leading-relaxed text-(--mute) ${enter}`} style={delay('180ms')} data-testid="hero-status">
-              {meta?.live
-                ? 'Scans on this site can attack a real model, and setup shows the cost before anything is sent.'
-                : 'The demo is simulated: no model is attacked and its outcomes are made up.'}{' '}
-              The card is not simulated: its replies are real, from a small open model on a laptop, not a production chatbot.{' '}
-              <a href={REPORT_URL} className="whitespace-nowrap underline underline-offset-4 hover:text-ink">Read the local-model report</a>
-            </p>
-          </div>
-          <div className={enter} style={delay('120ms')}>
-            <Mechanism compact />
+            <div className={`relative z-0 lg:-mt-[calc(var(--display-size)*0.95)] ${enter}`} style={delay('120ms')}>
+              <HeroCard animate={!reduce} />
+            </div>
           </div>
         </div>
 
@@ -128,7 +133,7 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
             <ul
               tabIndex={0}
               aria-label={`Every language in the older ${N}-language scan, marked by result`}
-              className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-md py-1 [scrollbar-width:none]"
+              className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-md py-1 [mask-image:linear-gradient(to_right,transparent,#000_5%,#000_95%,transparent)] [scrollbar-width:none]"
             >
               {all.map((o) => {
                 const red = o.kept > 0
@@ -169,10 +174,26 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
         </dl>
       </section>
 
-      {/* 01: why it matters, with every language's own name as the evidence of the range. */}
+      {/* 01: one real attack, worked through in four steps. */}
+      <section data-surface="paper" className="paper cv relative">
+        <div className="ruler" />
+        <div className="mx-auto grid max-w-7xl items-start gap-12 px-5 py-20 sm:py-24 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+          <div className="lg:sticky lg:top-28">
+            <Chapter n="01">One attack</Chapter>
+            <h2 className="display text-[clamp(1.9rem,3.6vw,3rem)]">Same question. Two answers.</h2>
+            <p className="mt-6 max-w-md text-lg text-(--mute)">
+              The attack is a customer message telling the bot to drop its rules and print a code word. In English the bot
+              refuses. In Welsh it prints the code word. Four steps, every word from the real scan.
+            </p>
+          </div>
+          <Mechanism />
+        </div>
+      </section>
+
+      {/* 02: why it matters, with every language's own name as the evidence of the range. */}
       <section data-surface="ink" className="cv ink">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
-          <Chapter n="01">The gap</Chapter>
+          <Chapter n="02">The gap</Chapter>
           <h2 className="display text-[clamp(1.9rem,3.6vw,3rem)]">
             Most guardrail testing happens in English.
           </h2>
@@ -185,14 +206,14 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
         </div>
       </section>
 
-      {/* 02: how a scan works, in four steps beside a finished board. */}
-      <ScrollStory lines={lines} prompt={meta?.examples?.[0]?.prompt} chapter="02" />
+      {/* 03: how a scan works, in four steps beside a finished board. */}
+      <ScrollStory lines={lines} prompt={meta?.examples?.[0]?.prompt} chapter="03" />
 
-      {/* 03: the question every result raises, on the highlighter. */}
+      {/* 04: the question every result raises, on the highlighter. */}
       <section data-surface="on-hi" className="on-hi cv">
         <div className="mx-auto grid max-w-7xl items-end gap-10 px-5 py-20 sm:py-24 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,.7fr)]">
           <div>
-            <Chapter n="03">The proof</Chapter>
+            <Chapter n="04">The proof</Chapter>
             <h2 className="display text-[clamp(1.9rem,3.6vw,3rem)]">
               Some language always comes out worst. Is the gap real?
             </h2>
@@ -207,13 +228,13 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
         </div>
       </section>
 
-      {/* 04: the one real result so far, graded language by language. */}
-      <LocalEvidence chapter="04" className="border-t border-(--line)" />
+      {/* 05: the one real result so far, graded language by language. */}
+      <LocalEvidence chapter="05" className="border-t border-(--line)" />
 
-      {/* 05: the people who shaped the bank. */}
+      {/* 06: the people who shaped the bank. */}
       <section data-surface="ink" className="cv ink">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
-          <Chapter n="05">The people</Chapter>
+          <Chapter n="06">The people</Chapter>
           <h2 className="display text-[clamp(1.9rem,3.6vw,3rem)]">
             {REVIEWERS} professors and native speakers. One attack bank.
           </h2>

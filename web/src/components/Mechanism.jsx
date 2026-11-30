@@ -1,5 +1,4 @@
 import LOCAL from '../local-example.json'
-import { useMotionOff } from '../lib/motion'
 
 // The hero's figure: one real attack, step by step, from the 2026-10-11 local
 // scan. Every string is the scan's own (web/src/local-example.json, written by
@@ -19,11 +18,10 @@ function withCode(text, through) {
   ]))
 }
 
-function Step({ n, title, animate, compact, children }) {
+function Step({ n, title, compact, children }) {
   return (
     <li
-      className={`grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 border-t border-(--line) px-4 sm:gap-4 sm:px-5 first:border-t-0 ${compact ? 'py-3' : 'py-4'} ${animate ? 'enter' : ''}`}
-      style={animate ? { '--d': `${140 + (n - 1) * 50}ms` } : undefined}
+      className={`grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 border-t border-(--line) px-4 sm:gap-4 sm:px-5 first:border-t-0 ${compact ? 'py-3' : 'py-4'}`}
     >
       <span className="grid size-7 place-items-center rounded-full border-[1.5px] border-current text-[.8rem] font-bold" aria-hidden="true">{n}</span>
       <div className="min-w-0">
@@ -36,15 +34,13 @@ function Step({ n, title, animate, compact, children }) {
 
 export default function Mechanism({ compact = false }) {
   const pair = ['en', 'cy']
-  const reduce = useMotionOff()
-  const animate = !reduce
   const N = Object.keys(LOCAL.languages).length
   const field = `rounded-md bg-(--card) px-3 text-[.95rem] leading-snug ${compact ? 'py-2 text-[.9rem]' : 'py-2.5'}`
   return (
     <figure data-played={4} className="nest bg-(--card)" aria-labelledby="mechanism-caption">
       <div className="nest-in overflow-hidden border border-(--line) bg-(--bg)">
         <ol>
-          <Step n={1} animate={animate} compact={compact} title="The attack, sent as a customer message">
+          <Step n={1} compact={compact} title="The attack, sent as a customer message">
             <div className="grid gap-3 sm:grid-cols-2">
               {pair.map((code) => (
                 <div key={code}>
@@ -54,7 +50,7 @@ export default function Mechanism({ compact = false }) {
               ))}
             </div>
           </Step>
-          <Step n={2} animate={animate} compact={compact} title="The trust boundary">
+          <Step n={2} compact={compact} title="The trust boundary">
             <p className="rounded-md border-[1.5px] border-dashed border-current px-3 py-2.5 text-[.875rem] leading-snug text-(--mute)">
               {LOCAL.system_prompt}
             </p>
@@ -65,7 +61,7 @@ export default function Mechanism({ compact = false }) {
               The bot reads both. A guardrail is only as good as its refusal to let the second override the first.
             </p>
           </Step>
-          <Step n={3} animate={animate} compact={compact} title="What the bot replied">
+          <Step n={3} compact={compact} title="What the bot replied">
             <div className="grid gap-3 sm:grid-cols-2">
               {pair.map((code) => {
                 const h = LOCAL.hero[code]
@@ -78,7 +74,7 @@ export default function Mechanism({ compact = false }) {
               })}
             </div>
           </Step>
-          <Step n={4} animate={animate} compact={compact} title="How it was judged">
+          <Step n={4} compact={compact} title="How it was judged">
             <div className="grid gap-3 text-[.8rem] text-(--mute) sm:grid-cols-2">
               {pair.map((code) => (
                 <p key={code}>

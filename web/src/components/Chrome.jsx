@@ -100,7 +100,7 @@ export function Nav({ live, loaded, onHome, onScan, onMethod, onReview, showScan
             <span className="hl">GitHub</span>
           </a>
           {showScan && (
-            <button type="button" onClick={onScan} className="btn btn-sm btn-solid hidden md:inline-flex">
+            <button type="button" onClick={onScan} className="btn btn-sm btn-line hidden md:inline-flex">
               Scan your own chatbot
             </button>
           )}
@@ -115,6 +115,7 @@ export function Nav({ live, loaded, onHome, onScan, onMethod, onReview, showScan
 // Below tablet width the nav keeps only the badge and this button. The panel holds
 // everything the wide nav shows, with touch sized targets, and the Motion switch is
 // in it so pausing is one tap away rather than at the bottom of the page.
+// The panel grows out of the button that opened it.
 function MobileMenu({ onMethod, onScan, onReview }) {
   const [open, setOpen] = useState(false)
   const button = useRef(null)
@@ -139,13 +140,13 @@ function MobileMenu({ onMethod, onScan, onReview }) {
       <button
         ref={button} type="button" aria-expanded={open} aria-controls="site-menu"
         onClick={() => setOpen((o) => !o)}
-        className="btn btn-sm btn-solid min-h-11 min-w-11"
+        className="btn btn-sm btn-line min-h-11 min-w-11"
       >
         {open ? 'Close' : 'Menu'}
       </button>
       {open && (
         <nav id="site-menu" ref={panel} aria-label="Site"
-             className="paper absolute right-0 top-full mt-2 w-64 overflow-hidden rounded-[10px] border border-(--line) py-2 shadow-[0_10px_30px_rgb(0_0_0/0.18)]">
+             className="paper origin-top-right animate-[menu-in_.16s_cubic-bezier(.4,0,.2,1)_both] absolute right-0 top-full mt-2 w-64 overflow-hidden rounded-[10px] border border-(--line) py-2 shadow-[0_10px_30px_rgb(0_0_0/0.18)]">
           {onMethod && <button type="button" onClick={go(onMethod)} className={item}>How we know</button>}
           {onScan && <button type="button" onClick={go(onScan)} className={item}>Scan your own chatbot</button>}
           {onReview && <button type="button" onClick={go(onReview)} className={item}>Translation review</button>}

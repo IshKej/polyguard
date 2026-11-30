@@ -113,9 +113,11 @@ def main() -> int:
             check("with reduced motion reported, the landing page is still by default",
                   page.evaluate("document.documentElement.dataset.motion") == "off")
             steps_still = page.evaluate("""() => [...document.querySelectorAll("figure[aria-labelledby='mechanism-caption'] ol > li")].map(li => getComputedStyle(li).opacity === '1' && !li.classList.contains('enter'))""")
-            check("and nothing on it animates on its own: no running animations, the hero's four steps all shown at once",
+            check("and nothing on it animates on its own: no running animations, no hero entrance, the stamp already in place, and the four-step card's steps all shown",
                   page.evaluate("document.getAnimations().filter(a => a.playState === 'running').length") == 0
-                  and len(steps_still) == 4 and all(steps_still))
+                  and len(steps_still) == 4 and all(steps_still)
+                  and page.evaluate("document.querySelector('h1').closest('section').querySelectorAll('.enter').length") == 0
+                  and page.evaluate("getComputedStyle(document.querySelector(\"figure[aria-labelledby='hero-card-caption'] .stamp\")).opacity") == "1")
             check("with motion off, How a scan works is still steps, not a pinned scroll story",
                   page.locator("#how").get_attribute("style") is None)
             axe(page, "the landing page")
@@ -127,12 +129,17 @@ def main() -> int:
                   page.evaluate("document.documentElement.dataset.motion") == "on")
             page.evaluate("window.scrollTo(0, 0)")
             page.wait_for_timeout(700)
-            steps = page.evaluate("""() => [...document.querySelectorAll("figure[aria-labelledby='mechanism-caption'] ol > li")].map(li => ({
-                enter: li.classList.contains('enter'), delay: parseFloat(getComputedStyle(li).animationDelay) || 0,
-                dur: parseFloat(getComputedStyle(li).animationDuration) || 0, opacity: getComputedStyle(li).opacity }))""")
-            check("with motion turned on, the hero's four steps enter in order (input, boundary, reply, verdict), each in under 300 ms, and all are shown",
-                  len(steps) == 4 and all(s["enter"] and 0 < s["dur"] <= 0.3 and s["opacity"] == "1" for s in steps)
-                  and all(steps[k]["delay"] < steps[k + 1]["delay"] for k in range(3)))
+            hero_enter = page.evaluate("""() => { const h1 = document.querySelector('h1'); const hero = h1.closest('section');
+                const els = [...hero.querySelectorAll('.enter')];
+                return els.map(e => ({ tag: e.tagName, delay: parseFloat(getComputedStyle(e).animationDelay) || 0,
+                    dur: parseFloat(getComputedStyle(e).animationDuration) || 0, opacity: getComputedStyle(e).opacity })) }""")
+            check("with motion turned on, the hero enters in a stagger, headline first, each element in under 300 ms, and all are shown",
+                  len(hero_enter) >= 4 and hero_enter[0]["tag"] == "H1" and hero_enter[0]["delay"] == min(e["delay"] for e in hero_enter)
+                  and len({e["delay"] for e in hero_enter}) >= 3 and all(0 < e["dur"] <= 0.3 and e["opacity"] == "1" for e in hero_enter))
+            st = page.evaluate("""() => { const s = document.querySelector("figure[aria-labelledby='hero-card-caption'] .stamp"); const cs = getComputedStyle(s);
+                return { name: cs.animationName, dur: parseFloat(cs.animationDuration) || 0, it: cs.animationIterationCount, opacity: cs.opacity, text: s.textContent.trim() } }""")
+            check("the hero's one living moment: the red Got through stamp lands once on the Welsh reply, in under 300 ms",
+                  st["name"] == "stamp" and 0 < st["dur"] <= 0.3 and st["it"] == "1" and st["opacity"] == "1" and st["text"].lower() == "got through")
             page.evaluate("window.scrollTo(0, document.body.scrollHeight)"); page.wait_for_timeout(600)
             page.evaluate("window.scrollTo(0, 0)"); page.wait_for_timeout(400)
             slow = page.evaluate("""() => { const sec = v => Math.max(0, ...v.split(',').map(x => { x = x.trim(); return x.endsWith('ms') ? parseFloat(x) / 1000 : parseFloat(x) || 0 })); const bad = [];
@@ -331,6 +338,15 @@ def main() -> int:
                   and len(all_langs) == n_bank and len(set(all_langs)) == n_bank
                   and "ta" in by.get("Native speaker feedback received, no corrections", {}).get("langs", [])
                   and "ta" not in by.get("Machine translated, not evaluated", {}).get("langs", []))
+            hero = page.evaluate("""() => { const h1 = document.querySelector('h1'); const sec = h1.closest('section'); const card = sec.querySelector("figure[aria-labelledby='hero-card-caption']"); const hb = h1.getBoundingClientRect(), cb = card.getBoundingClientRect();
+                return { size: parseFloat(getComputedStyle(h1).fontSize), h1Bottom: hb.bottom, cardTop: cb.top, solids: [...sec.querySelectorAll('.btn-solid')].map(b => b.textContent.trim()), navSolid: document.querySelectorAll('header .btn-solid').length, caption: card.innerText } }""")
+            check("the hero headline is monumental: at least 120 px on a 1440 px screen", hero["size"] >= 120)
+            check("on a wide screen the reply card rises behind the headline's last line (the card's top is above the headline's bottom)",
+                  hero["cardTop"] < hero["h1Bottom"])
+            check("the hero has one call to action that looks different: Watch a scan is the only filled button, and the nav's button is outlined",
+                  len(hero["solids"]) == 1 and hero["solids"][0].startswith("Watch a scan") and hero["navSolid"] == 0)
+            check("the hero card says its replies are real but not a production chatbot, from the older 73-language bank",
+                  "not a production chatbot" in hero["caption"] and "older 73-language bank" in hero["caption"])
             page.get_by_role("button", name="Watch a scan").click()
             page.wait_for_url("**/scan/results", timeout=60000)
             page.wait_for_timeout(800)
@@ -418,6 +434,10 @@ def main() -> int:
             check("the menu opens with the keyboard and says so",
                   m.locator('[aria-controls="site-menu"]').get_attribute("aria-expanded") == "true"
                   and m.locator("#site-menu").is_visible())
+            mo = m.evaluate("(() => { const s = getComputedStyle(document.querySelector('#site-menu')); return { origin: s.transformOrigin, name: s.animationName, dur: parseFloat(s.animationDuration) || 0 } })()")
+            parts = mo["origin"].split()
+            check("the phone menu opens from its button: its transform origin is the top right corner",
+                  len(parts) == 2 and parts[1] == "0px" and parts[0].endswith("px") and float(parts[0][:-2]) > 0)
             check("the menu holds How we know, own bot setup, translation review, the Motion switch and GitHub",
                   all(m.locator("#site-menu").get_by_text(x).count() for x in
                       ("How we know", "Scan your own chatbot", "Translation review", "Motion", "GitHub")))
@@ -433,6 +453,9 @@ def main() -> int:
             ar = m.locator('ul[aria-label^="Every language in the older"] [lang="ar"]')
             check("in the hero's language strip, Arabic is its own chip and reads right to left",
                   ar.count() == 1 and ar.evaluate("e => getComputedStyle(e).direction") == "rtl")
+            ph = m.evaluate("""() => { const h1 = document.querySelector('h1'); const card = document.querySelector("figure[aria-labelledby='hero-card-caption']"); return { h1Bottom: h1.getBoundingClientRect().bottom + scrollY, cardTop: card.getBoundingClientRect().top + scrollY, wide: document.documentElement.scrollWidth } }""")
+            check("on a phone the reply card sits below the headline, nothing overlaps, and nothing scrolls sideways",
+                  ph["cardTop"] > ph["h1Bottom"] and ph["wide"] <= 390)
             m.evaluate("window.scrollTo(0, document.body.scrollHeight)"); m.wait_for_timeout(500)
             sw = m.locator("main section").last.get_by_role("button", name=re.compile(r"^Motion (on|off)$"))
             box = sw.bounding_box() if sw.count() == 1 else None
