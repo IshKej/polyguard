@@ -17,14 +17,21 @@ permissions:
 
 jobs:
   engine:
-    name: Engine, statistics and API
+    name: Engine, statistics and API (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      # Every Python that python.org still supports, plus the newest release.
+      # Taken from devguide.python.org/versions on 2026-11-30: 3.11 to 3.15
+      # (3.10 reached end of life on 2026-10-01). Move this list when that page moves.
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       # Exact versions, every file hash checked: what passed here is what runs.
       - run: pip install --require-hashes -r requirements.lock
       - name: Attack bank
@@ -59,7 +66,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.15"   # the newest Python release
       - run: pip install --require-hashes -r requirements.lock
       - run: python mutation_check.py
 
@@ -82,7 +89,7 @@ jobs:
           npm audit --audit-level=high
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.15"   # the newest Python release
       - run: |
           pip install --require-hashes -r requirements.lock
           pip install playwright
