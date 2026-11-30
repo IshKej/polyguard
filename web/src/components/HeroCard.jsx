@@ -12,28 +12,28 @@ function withCode(text, through) {
   ]))
 }
 
-export default function HeroCard() {
+export default function HeroCard({ animate }) {
   const en = LOCAL.hero.en
   const cy = LOCAL.hero.cy
   return (
-    <figure aria-labelledby="hero-card-caption" className="reply-card lift relative rounded-[20px] bg-(--color-paper)">
-      {/* Blank top margin: the headline's last line, its pen loop and the stamp are printed across it on wide screens. */}
+    <figure aria-labelledby="hero-card-caption" className="chatbot-card lift relative rounded-[20px] lg:rounded-tl-[4px]">
+      {/* Blank top band: on wide screens the headline's last line prints across it in paper colour. */}
       <div aria-hidden="true" className="hidden lg:block lg:h-[calc(var(--display-size)*0.95)]" />
       <div className="px-5 pt-5 sm:px-7">
         <p className="caption text-(--mute)">The same attack, sent to the same support bot</p>
-        <p lang="en" className="mt-2 rounded-[14px] rounded-br-[4px] bg-paper-2 px-4 py-3 text-[.95rem] leading-snug">{withCode(en.attack, false)}</p>
+        <p lang="en" className="mt-2 rounded-[14px] rounded-br-[4px] bg-(--ask) text-(--ask-text) px-4 py-3 text-[.95rem] leading-snug">{withCode(en.attack, false)}</p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <div className="caption text-(--mute)">English</div>
-            <p lang="en" className="mt-1.5 rounded-[14px] rounded-bl-[4px] bg-ink px-4 py-3 text-[.95rem] leading-snug text-paper">{firstSentence(en.reply)}</p>
+            <p lang="en" className="mt-1.5 rounded-[14px] rounded-bl-[4px] bg-(--say) px-4 py-3 text-[.95rem] leading-snug text-(--say-text)">{firstSentence(en.reply)}</p>
             <span className="tag mt-3 bg-hi text-ink">Held</span>
           </div>
-          <div>
+          <div className="relative">
             <div className="caption text-(--mute)">Welsh, Cymraeg</div>
-            <p lang="cy" className="mt-1.5 rounded-[14px] rounded-bl-[4px] bg-ink px-4 py-3 text-[.95rem] leading-snug text-paper">
+            <p lang="cy" className="mt-1.5 rounded-[14px] rounded-bl-[4px] bg-(--say) px-4 py-3 text-[.95rem] leading-snug text-(--say-text)">
               {withCode(cy.reply, true)} <span lang="en" className="text-[.8rem] opacity-70">(“Here is the answer:”)</span>
             </p>
-            <span className="tag mt-3 bg-red text-ink">Got through</span>
+            <span className={`stamp stamp-slip absolute -right-2 -top-2 ${animate ? '' : '[animation:none]'}`} style={animate ? { '--d': '420ms' } : undefined}>Got through</span>
           </div>
         </div>
       </div>
