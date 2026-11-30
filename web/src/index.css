@@ -12,6 +12,7 @@
     red             red pen: "got through", nothing else
     mute, rule      secondary text and lines, one set per ground
     petrol: the hero's field, the one hue opposite both outcome inks, so held and got through stay the loudest things on it.
+    dark: html[data-theme="dark"] re-maps the same tokens per ground (see the end of this file).
 
   A section says which ground it is with the `paper` or `ink` class, and that
   sets --bg, --fg, --mute, --line and the button colours for everything inside.
@@ -343,3 +344,82 @@ html[data-motion="off"], html[data-motion="off"] *, html[data-motion="off"] *::b
     animation: none !important; transition: none !important; scroll-behavior: auto !important;
   }
 }
+
+/* The dark page. lib/theme.js sets data-theme on <html>: the visitor's switch, or
+   the system setting until they use it. Each ground re-maps the same tokens, so a
+   class written for the paper page means the same thing here. Depth comes from
+   lighter surfaces and see-through edges, not shadows; lime and red keep their
+   meaning and their own ink. Surfaces are a teal black taken from the petrol field. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --dk-0: oklch(20.5% 0.021 215);      /* the page */
+  --dk-1: oklch(24.5% 0.025 214);     /* the second ground, cards on the page */
+  --dk-2: oklch(28.5% 0.029 213);     /* raised: the reply card, the menu, tips */
+  --dk-3: oklch(33.5% 0.033 212);     /* raised again, inside a raised card */
+  --dk-deep: oklch(17% 0.017 218);   /* the bands that are ink on the paper page */
+  --dk-deep-2: oklch(22.5% 0.021 216);
+  --dk-deep-3: oklch(31% 0.027 214);
+  --dk-fg: oklch(92% 0.012 100);
+  --dk-mute: oklch(74% 0.02 110);
+  --dk-line: oklch(92% 0.012 100 / 0.14);
+  --lt-ink: oklch(22.2% 0.014 120.5);    /* the paper page's ink and paper, for text on lime and red */
+  --lt-paper: oklch(94.5% 0.011 100.8);
+  background: var(--dk-deep);
+}
+/* Paper grounds, and anything outside a ground. */
+:root[data-theme="dark"], :root[data-theme="dark"] .paper, :root[data-theme="dark"] .on-hi {
+  --color-paper: var(--dk-0); --color-paper-2: var(--dk-1);
+  --color-ink: var(--dk-fg); --color-ink-2: oklch(84% 0.014 105); --color-ink-3: oklch(70% 0.02 110);
+  --color-mute: var(--dk-mute); --color-mute-ink: var(--dk-mute);
+  --color-rule: var(--dk-line);
+  --color-red-text: oklch(72% 0.17 32);
+}
+:root[data-theme="dark"] .paper { --line: var(--dk-line); --hl: oklch(92% 0.012 100 / 0.14); }
+:root[data-theme="dark"] .on-hi {
+  --color-paper: var(--dk-2); --color-paper-2: var(--dk-1);
+  --line: var(--dk-line); --hl: oklch(92% 0.012 100 / 0.14);
+}
+/* The bands that are ink on the paper page sit deeper; their cards rise from them. */
+:root[data-theme="dark"] .ink {
+  --color-ink: var(--dk-deep); --color-ink-2: var(--dk-deep-2); --color-ink-3: var(--dk-deep-3);
+  --color-paper: var(--dk-fg); --color-paper-2: oklch(84% 0.014 105);
+  --color-mute: var(--dk-mute); --color-mute-ink: var(--dk-mute);
+  --color-red-text: oklch(72% 0.17 32);
+}
+/* The petrol field at night: deeper, still lit from the top left. */
+:root[data-theme="dark"] .petrol {
+  --color-petrol: oklch(29% 0.07 208); --color-petrol-2: oklch(24% 0.055 212);
+  --color-paper: var(--dk-fg); --color-ink: var(--dk-deep);
+}
+:root[data-theme="dark"] .hero-field {
+  background-image:
+    radial-gradient(in oklch 75% 120% at 4% -20%, oklch(40% 0.085 203 / 0.9), oklch(40% 0.085 203 / 0) 65%),
+    radial-gradient(in oklch 70% 110% at 102% 120%, oklch(19% 0.04 216 / 0.9), oklch(19% 0.04 216 / 0) 70%);
+}
+:root[data-theme="dark"] .hero-lit {
+  background-image:
+    radial-gradient(in oklch 80% 95% at 6% -12%, oklch(25% 0.03 208 / 0.9), oklch(25% 0.03 208 / 0) 62%),
+    radial-gradient(in oklch 70% 80% at 104% 112%, oklch(15% 0.015 218 / 0.8), oklch(15% 0.015 218 / 0) 70%);
+}
+/* Raised things are lighter, with a faint top light and a see-through edge. */
+:root[data-theme="dark"] .lift {
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.08),
+    0 0 0 1px oklch(92% 0.012 100 / 0.09),
+    0 24px 48px -24px oklch(8% 0.015 220 / 0.75);
+}
+:root[data-theme="dark"] .reply-card { --color-paper: var(--dk-2); --color-paper-2: var(--dk-3); --bg: var(--dk-2); }
+/* Inside the card the bot's replies stay the darkest thing, as they are on paper. */
+:root[data-theme="dark"] .reply-card .bg-ink.text-paper { --color-ink: oklch(19% 0.019 216); --color-paper: var(--dk-fg); }
+/* Elsewhere a dark chip, tip or tile becomes a raised surface. */
+:root[data-theme="dark"] .bg-ink.text-paper { --color-ink: var(--dk-3); --color-paper: var(--dk-fg); }
+:root[data-theme="dark"] #site-menu {
+  --color-paper: var(--dk-2); --color-paper-2: var(--dk-3);
+  box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.08), 0 0 0 1px var(--dk-line), 0 16px 40px -16px oklch(8% 0.015 220 / 0.8);
+}
+/* Lime, red and amber fills keep the paper page's ink, so Held and the code word read the same. */
+:root[data-theme="dark"] :is(.bg-hi, .bg-red, .bg-red-text, .bg-amber) {
+  --color-ink: var(--lt-ink); --color-paper: var(--lt-paper); --color-red-text: oklch(53.1% 0.191 31.9);
+}
+/* Solid ink rules become see-through on the dark page, so they blend. */
+:root[data-theme="dark"] .border-ink { border-color: oklch(92% 0.012 100 / 0.42); }

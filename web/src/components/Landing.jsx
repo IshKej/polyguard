@@ -4,7 +4,7 @@ import LOCAL from '../local-example.json'
 import LocalEvidence, { REPORT_URL } from './LocalEvidence'
 import { useEffect, useMemo, useState } from 'react'
 import { firstSentence } from '../api'
-import { MotionSwitch } from './Chrome'
+import { MotionSwitch, ThemeSwitch } from './Chrome'
 import Chapter from './Chapter'
 import HeroCard from './HeroCard'
 import LanguageTiers from './LanguageTiers'
@@ -290,6 +290,7 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
             <p className="text-(--mute)">PolyGuard is a defensive tool. Test only systems you own or are authorized to test.</p>
             <div className="flex items-center gap-5">
               <MotionSwitch />
+              <ThemeSwitch />
               {onReview && (
                 <button type="button" onClick={onReview} className="caption underline underline-offset-4">Translation review</button>
               )}

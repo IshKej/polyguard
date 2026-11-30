@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { setMotionOff, useMotionOff } from '../lib/motion'
+import { setDark, useDark } from '../lib/theme'
 
 const REPO = 'https://github.com/IshKej/polyguard'
 
@@ -14,6 +15,34 @@ export function MotionSwitch({ className = '' }) {
       className={`hl-hover caption whitespace-nowrap ${className}`}
     >
       <span className="hl">Motion {off ? 'off' : 'on'}</span>
+    </button>
+  )
+}
+
+// Turns the dark page on and off. A moon while the page is light, a sun while it is
+// dark. Remembered on this device. Icon only unless `label` asks for the text.
+export function ThemeSwitch({ className = '', label = false }) {
+  const dark = useDark()
+  const sizing = label ? '' : 'size-8 justify-center'
+  return (
+    <button
+      type="button" onClick={() => setDark(!dark)} aria-pressed={dark}
+      aria-label={label ? undefined : 'Dark mode'}
+      title={dark ? 'Switch to the light page' : 'Switch to the dark page'}
+      className={`hl-hover caption inline-flex items-center gap-2 whitespace-nowrap ${sizing} ${className}`}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}
+           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        {dark ? (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+          </>
+        ) : (
+          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+        )}
+      </svg>
+      {label && <span className="hl">Dark mode</span>}
     </button>
   )
 }
@@ -96,6 +125,7 @@ export function Nav({ live, loaded, onHome, onScan, onMethod, onReview, showScan
             </button>
           )}
           <MotionSwitch className="hidden text-[.8rem] md:inline" />
+          <ThemeSwitch className="max-md:hidden" />
           <a href={REPO} target="_blank" rel="noopener" className="hl-hover caption hidden text-[.8rem] md:inline">
             <span className="hl">GitHub</span>
           </a>
@@ -151,6 +181,7 @@ function MobileMenu({ onMethod, onScan, onReview }) {
           {onScan && <button type="button" onClick={go(onScan)} className={item}>Scan your own chatbot</button>}
           {onReview && <button type="button" onClick={go(onReview)} className={item}>Translation review</button>}
           <div className={item}><MotionSwitch className="text-base" /></div>
+          <div className={item}><ThemeSwitch label className="text-base" /></div>
           <a href={REPO} target="_blank" rel="noopener" className={item}>GitHub</a>
         </nav>
       )}

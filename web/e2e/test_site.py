@@ -121,6 +121,10 @@ def main() -> int:
             check("with motion off, How a scan works is still steps, not a pinned scroll story",
                   page.locator("#how").get_attribute("style") is None)
             axe(page, "the landing page")
+            check("the page starts light, and the header has a Dark mode switch that is off",
+                  page.evaluate("document.documentElement.dataset.theme") == "light"
+                  and page.locator("header").get_by_role("button", name="Dark mode").first.is_visible()
+                  and page.locator("header").get_by_role("button", name="Dark mode").first.get_attribute("aria-pressed") == "false")
 
             # --- the Motion switch ----------------------------------------------------
             page.get_by_role("button", name="Motion off").first.click()
@@ -429,6 +433,69 @@ def main() -> int:
             check(f"settled metadata: every language count on the page is {want}",
                   settled and all(n == str(want) for n in settled))
 
+            # --- dark mode, with the system set to dark ------------------------------------
+            dctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce",
+                                       color_scheme="dark")
+            try:
+                dpage = dctx.new_page()
+                dpage.on("pageerror", lambda e: errors.append(str(e)))
+                dpage.goto(base + "/", wait_until="networkidle")
+                dpage.wait_for_timeout(600)
+
+                def srgb(css):
+                    return dpage.evaluate("""(c) => { const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+                        const x = cv.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1);
+                        return Array.from(x.getImageData(0, 0, 1, 1).data.slice(0, 3)) }""", css)
+
+                def lum(css):
+                    def lin(v):
+                        v /= 255
+                        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+                    r_, g_, b_ = (lin(v) for v in srgb(css))
+                    return 0.2126 * r_ + 0.7152 * g_ + 0.0722 * b_
+
+                dark_sw = dpage.locator("header").get_by_role("button", name="Dark mode").first
+                check("with the system set to dark, the page opens dark and the switch says so",
+                      dpage.evaluate("document.documentElement.dataset.theme") == "dark"
+                      and dark_sw.get_attribute("aria-pressed") == "true")
+                body_l = lum(dpage.evaluate("getComputedStyle(document.body).backgroundColor"))
+                h1_l = lum(dpage.evaluate("getComputedStyle(document.querySelector('h1')).color"))
+                check("the dark page is dark but not black, and its text is light but not white",
+                      0.005 <= body_l <= 0.06 and 0.6 <= h1_l <= 0.95)
+                card_css = dpage.evaluate("getComputedStyle(document.querySelector(\"figure[aria-labelledby='hero-card-caption']\")).backgroundColor")
+                held_bg, held_fg = dpage.evaluate("(() => { const s = getComputedStyle(document.querySelector(\"figure[aria-labelledby='hero-card-caption'] .tag.bg-hi\")); return [s.backgroundColor, s.color] })()")
+                check("the reply card is a lighter surface than the page, and Held is still lime with dark text",
+                      lum(card_css) > body_l
+                      and ("0.209 116.9" in held_bg or "0.95 0.209" in held_bg or held_bg == "rgb(230, 255, 46)")
+                      and lum(held_fg) < 0.1)
+                stamp_css = dpage.evaluate("getComputedStyle(document.querySelector(\"figure[aria-labelledby='hero-card-caption'] .stamp\")).color")
+                sr, sg, sb = srgb(stamp_css)
+                s_l, c_l = lum(stamp_css), lum(card_css)
+                ratio = (max(s_l, c_l) + 0.05) / (min(s_l, c_l) + 0.05)
+                check("the Got through stamp stays red and readable on the dark card",
+                      sr > sg + 60 and sr > sb + 60 and ratio >= 4.5)
+                axe(dpage, "the dark landing page")
+                dark_sw.click()
+                dpage.wait_for_timeout(300)
+                check("the switch turns the page light and remembers it",
+                      dpage.evaluate("document.documentElement.dataset.theme") == "light"
+                      and dark_sw.get_attribute("aria-pressed") == "false"
+                      and dpage.evaluate("localStorage.getItem('polyguard.theme')") == "light")
+                dpage.reload(wait_until="networkidle")
+                dpage.wait_for_timeout(600)
+                check("after a reload the light choice holds while the system is still dark",
+                      dpage.evaluate("document.documentElement.dataset.theme") == "light")
+                dark_sw.click()
+                dpage.wait_for_timeout(300)
+                for pg_path in ("/how", "/scan", "/review"):
+                    dpage.goto(base + pg_path, wait_until="networkidle")
+                    dpage.wait_for_timeout(800)
+                    check(f"the dark choice carries to {pg_path}",
+                          dpage.evaluate("document.documentElement.dataset.theme") == "dark")
+                    axe(dpage, f"the dark {pg_path} page")
+            finally:
+                dctx.close()
+
             # --- a phone: badge, menu, pause ------------------------------------------------
             c3 = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
             m = c3.new_page()
@@ -459,6 +526,21 @@ def main() -> int:
                   not m.locator("#site-menu").count()
                   and m.evaluate("document.activeElement.textContent") == "Menu")
             axe(m, "the phone home page with its menu")
+            # --- dark mode from the phone menu ----------------------------------------------
+            if not m.locator("#site-menu").is_visible():
+                m.get_by_role("button", name="Menu").click()
+            m.locator("#site-menu").get_by_role("button", name="Dark mode").click()
+            m.wait_for_timeout(300)
+            check("on a phone the menu's Dark mode switch turns the page dark",
+                  m.evaluate("document.documentElement.dataset.theme") == "dark"
+                  and m.evaluate("document.documentElement.scrollWidth") <= 390)
+            axe(m, "the dark phone home page with its menu open")
+            if not m.locator("#site-menu").is_visible():
+                m.get_by_role("button", name="Menu").click()
+            m.locator("#site-menu").get_by_role("button", name="Dark mode").click()
+            m.wait_for_timeout(300)
+            check("the same switch sets the phone page back to light for the checks after it",
+                  m.evaluate("document.documentElement.dataset.theme") == "light")
             ar = m.locator('ul[aria-label^="Every language in the older"] [lang="ar"]')
             check("in the hero's language strip, Arabic is its own chip and reads right to left",
                   ar.count() == 1 and ar.evaluate("e => getComputedStyle(e).direction") == "rtl")
