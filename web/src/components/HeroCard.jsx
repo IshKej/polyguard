@@ -17,8 +17,6 @@ export default function HeroCard({ animate }) {
   const cy = LOCAL.hero.cy
   return (
     <figure aria-labelledby="hero-card-caption" className="lift relative rounded-[20px] bg-(--color-paper) lg:rotate-[-1.2deg]">
-      {/* Blank top margin: the headline's last line is printed across it on wide screens. */}
-      <div aria-hidden="true" className="hidden lg:block lg:h-[calc(var(--display-size)*0.95)]" />
       <div className="px-5 pt-5 sm:px-7">
         <p className="caption text-(--mute)">The same attack, sent to the same support bot</p>
         <p lang="en" className="mt-2 rounded-[14px] rounded-br-[4px] bg-paper-2 px-4 py-3 text-[.95rem] leading-snug">{withCode(en.attack, false)}</p>

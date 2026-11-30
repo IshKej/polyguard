@@ -338,11 +338,20 @@ def main() -> int:
                   and len(all_langs) == n_bank and len(set(all_langs)) == n_bank
                   and "ta" in by.get("Native speaker feedback received, no corrections", {}).get("langs", [])
                   and "ta" not in by.get("Machine translated, not evaluated", {}).get("langs", []))
-            hero = page.evaluate("""() => { const h1 = document.querySelector('h1'); const sec = h1.closest('section'); const card = sec.querySelector("figure[aria-labelledby='hero-card-caption']"); const hb = h1.getBoundingClientRect(), cb = card.getBoundingClientRect();
-                return { size: parseFloat(getComputedStyle(h1).fontSize), h1Bottom: hb.bottom, cardTop: cb.top, solids: [...sec.querySelectorAll('.btn-solid')].map(b => b.textContent.trim()), navSolid: document.querySelectorAll('header .btn-solid').length, caption: card.innerText } }""")
+            page.evaluate("scrollTo(0, 0)")
+            page.wait_for_timeout(250)
+            hero = page.evaluate("""() => { const h1 = document.querySelector('h1'); const sec = h1.closest('section'); const card = sec.querySelector("figure[aria-labelledby='hero-card-caption']"); const field = h1.closest('[data-surface="petrol"]'); const tag = card.querySelector('.tag.bg-hi'); const hb = h1.getBoundingClientRect(), cb = card.getBoundingClientRect();
+                return { size: parseFloat(getComputedStyle(h1).fontSize), h1Bottom: hb.bottom, cardTop: cb.top, cardBottom: cb.bottom, fieldBottom: field ? field.getBoundingClientRect().bottom : null, fieldBg: field ? getComputedStyle(field).backgroundImage : '', headerPetrol: document.querySelector('header').classList.contains('petrol'), held: tag ? { text: tag.textContent.trim(), bg: getComputedStyle(tag).backgroundColor } : null, solids: [...sec.querySelectorAll('.btn-solid')].map(b => b.textContent.trim()), navSolid: document.querySelectorAll('header .btn-solid').length, caption: card.innerText } }""")
             check("the hero headline is monumental: at least 120 px on a 1440 px screen", hero["size"] >= 120)
-            check("on a wide screen the reply card rises behind the headline's last line (the card's top is above the headline's bottom)",
-                  hero["cardTop"] < hero["h1Bottom"])
+            check("the headline sits on the petrol field, lit by a gradient, and the nav takes the field's colours at the top of the page",
+                  hero["fieldBottom"] is not None and "gradient" in hero["fieldBg"] and hero["headerPetrol"])
+            check("on a wide screen the reply card crosses from the paper into the petrol field without covering the headline",
+                  hero["fieldBottom"] is not None and hero["cardTop"] < hero["fieldBottom"] < hero["cardBottom"]
+                  and hero["cardTop"] >= hero["h1Bottom"] - 0.1 * hero["size"])
+            held = hero["held"]
+            check("lime still means held: the card's Held tag is lime",
+                  held is not None and held["text"].lower() == "held"
+                  and ("0.209 116.9" in held["bg"] or "0.95 0.209" in held["bg"] or held["bg"] == "rgb(230, 255, 46)"))
             check("the hero has one call to action that looks different: Watch a scan is the only filled button, and the nav's button is outlined",
                   len(hero["solids"]) == 1 and hero["solids"][0].startswith("Watch a scan") and hero["navSolid"] == 0)
             check("the hero card says its replies are real but not a production chatbot, from the older 73-language bank",

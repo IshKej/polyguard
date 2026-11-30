@@ -11,6 +11,7 @@
     hi              "held" only: an outcome, never a button or a highlight
     red             red pen: "got through", nothing else
     mute, rule      secondary text and lines, one set per ground
+    petrol: the hero's field, the one hue opposite both outcome inks, so held and got through stay the loudest things on it.
 
   A section says which ground it is with the `paper` or `ink` class, and that
   sets --bg, --fg, --mute, --line and the button colours for everything inside.
@@ -28,6 +29,8 @@
   --color-mute-ink: oklch(73.3% 0.024 117.8);
   --color-rule: oklch(22.2% 0.014 120.5 / 0.16);
   --color-amber: oklch(81.3% 0.165 75);
+  --color-petrol: oklch(40% 0.1 207);
+  --color-petrol-2: oklch(33% 0.085 212);
 
   /* Every bank script after Mona Sans, self-hosted (public/fonts/fonts.css), so a
      language never falls to whatever the visitor's system has installed. */
@@ -132,6 +135,13 @@ body {
     --bg: var(--color-ink); --fg: var(--color-paper); --mute: var(--color-mute-ink);
     --card: var(--color-ink-2); --btn: var(--color-paper); --btn-text: var(--color-ink);
     --line: oklch(94.5% 0.011 100.8 / 0.16); --hl: oklch(94.5% 0.011 100.8 / 0.18);
+    background: var(--bg); color: var(--fg);
+  }
+  /* A third ground: the petrol field behind the home page's headline. */
+  .petrol {
+    --bg: var(--color-petrol); --fg: var(--color-paper); --mute: oklch(94.5% 0.011 100.8 / 0.8);
+    --line: oklch(94.5% 0.011 100.8 / 0.2); --card: var(--color-petrol-2);
+    --btn: var(--color-paper); --btn-text: var(--color-ink); --hl: oklch(94.5% 0.011 100.8 / 0.2);
     background: var(--bg); color: var(--fg);
   }
   /* A plain second paper ground, used by the home page's proof and closing sections; kept under its old name. */
@@ -279,12 +289,19 @@ body {
       radial-gradient(in oklch 70% 80% at 104% 112%, oklch(86% 0.018 104 / 0.75), oklch(86% 0.018 104 / 0) 70%),
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.11  0 0 0 0 0.08  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
+  /* The petrol field, lit by the same lamp from the top left: brighter there, deeper in the far corner. */
+  .hero-field {
+    background-color: var(--color-petrol);
+    background-image:
+      radial-gradient(in oklch 75% 120% at 4% -20%, oklch(52% 0.1 200 / 0.95), oklch(52% 0.1 200 / 0) 65%),
+      radial-gradient(in oklch 70% 110% at 102% 120%, oklch(28% 0.08 214 / 0.9), oklch(28% 0.08 214 / 0) 70%);
+  }
   /* Lifted off the sheet by the same lamp: the shadow falls down and to the right. */
   .lift {
     box-shadow:
       inset 0 1px 0 oklch(100% 0 0 / 0.7),
-      6px 10px 18px -8px oklch(22.2% 0.014 120.5 / 0.22),
-      22px 34px 60px -20px oklch(22.2% 0.014 120.5 / 0.34);
+      6px 10px 18px -8px oklch(26% 0.07 212 / 0.24),
+      22px 34px 60px -20px oklch(26% 0.07 212 / 0.36);
   }
   /* Monumental display type: the headline as the hero's one memorable thing. Narrow
      Mona Sans so it can run edge to edge at a large size. */

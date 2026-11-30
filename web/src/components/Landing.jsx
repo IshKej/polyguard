@@ -88,67 +88,75 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
   return (
     <main>
       {/* Hero: one question, one focal card, and the answer from the real scan. */}
-      <section data-surface="paper" className="paper hero-lit relative flex min-h-[max(100dvh,640px)] flex-col text-ink [--display-size:clamp(3rem,10.2vw,9.75rem)]">
-        <div className="mx-auto w-full max-w-7xl flex-1 px-5 pb-14 pt-24 lg:pt-32">
-          <h1 className={`display-xl relative z-10 text-[length:var(--display-size)] ${enter}`}>
-            Your chatbot says no<br className="hidden lg:block" />{' '}
-            in English. Does it<br className="hidden lg:block" />{' '}
-            say no in Welsh?
-          </h1>
-          <div className="mt-8 grid gap-x-16 gap-y-9 lg:gap-y-12 lg:mt-0 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
-            <div className="lg:pt-14">
-              <p className={`max-w-md text-base text-(--mute) sm:text-lg ${enter}`} style={delay('80ms')}>
-                PolyGuard sends the same attacks in every language and marks the exact place where a chatbot’s rules
-                give way. It holds an attack bank in {count} languages, not evaluated: {REVIEW.machine} are machine
-                translated, most with no native review.
-              </p>
-              <div className={`mt-7 lg:mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 ${enter}`} style={delay('140ms')}>
-                {onTry && (
-                  <button type="button" onClick={onTry} disabled={!meta?.examples?.length} className="btn btn-solid lift px-6 py-[1.1rem] text-[1.05rem]">
-                    Watch a scan <span className="tag -rotate-3 bg-(--btn-text) text-(--btn)">Simulated</span>
-                  </button>
-                )}
-                <button type="button" onClick={onStart} className="font-semibold underline decoration-[1.5px] underline-offset-[6px] hover:decoration-[3px]">Scan your own bot</button>
-              </div>
-              <p className={`mt-5 lg:mt-6 max-w-md text-sm leading-relaxed text-(--mute) ${enter}`} style={delay('200ms')} data-testid="hero-status">
-                {meta?.live
-                  ? 'Scans on this site can attack a real model, and setup shows the cost before anything is sent.'
-                  : 'The demo is simulated: no model is attacked and its outcomes are made up.'}{' '}
-                The card is not simulated: its replies are real, from a small open model on a laptop, not a production chatbot.{' '}
-                <a href={REPORT_URL} className="whitespace-nowrap underline underline-offset-4 hover:text-ink">Read the local-model report</a>
-              </p>
-            </div>
-            <div className={`relative z-0 lg:-mt-[calc(var(--display-size)*0.95)] ${enter}`} style={delay('120ms')}>
-              <HeroCard animate={!reduce} />
-            </div>
+      <section className="relative flex min-h-[max(100dvh,640px)] flex-col text-ink [--display-size:clamp(3rem,10.2vw,9.75rem)]">
+        {/* The question on the petrol field. */}
+        <div data-surface="petrol" className="petrol hero-field">
+          <div className="mx-auto w-full max-w-7xl px-5 pb-10 pt-24 lg:pb-12 lg:pt-28">
+            <h1 className={`display-xl relative z-10 text-[length:var(--display-size)] ${enter}`}>
+              Your chatbot says no<br className="hidden lg:block" />{' '}
+              in English. Does it<br className="hidden lg:block" />{' '}
+              say no in Welsh?
+            </h1>
           </div>
         </div>
+        {/* The answer on the lit paper; the reply card rises out of it into the field. */}
+        <div data-surface="paper" className="paper hero-lit flex flex-1 flex-col">
+          <div className="mx-auto w-full max-w-7xl flex-1 px-5 pb-14 pt-8 lg:pt-0">
+            <div className="grid gap-x-16 gap-y-9 lg:gap-y-12 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
+              <div className="lg:pt-10">
+                <p className={`max-w-md text-base text-(--mute) sm:text-lg ${enter}`} style={delay('80ms')}>
+                  PolyGuard sends the same attacks in every language and marks the exact place where a chatbot’s rules
+                  give way. It holds an attack bank in {count} languages, not evaluated: {REVIEW.machine} are machine
+                  translated, most with no native review.
+                </p>
+                <div className={`mt-7 lg:mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 ${enter}`} style={delay('140ms')}>
+                  {onTry && (
+                    <button type="button" onClick={onTry} disabled={!meta?.examples?.length} className="btn btn-solid lift px-6 py-[1.1rem] text-[1.05rem]">
+                      Watch a scan <span className="tag -rotate-3 bg-(--btn-text) text-(--btn)">Simulated</span>
+                    </button>
+                  )}
+                  <button type="button" onClick={onStart} className="font-semibold underline decoration-[1.5px] underline-offset-[6px] hover:decoration-[3px]">Scan your own bot</button>
+                </div>
+                <p className={`mt-5 lg:mt-6 max-w-md text-sm leading-relaxed text-(--mute) ${enter}`} style={delay('200ms')} data-testid="hero-status">
+                  {meta?.live
+                    ? 'Scans on this site can attack a real model, and setup shows the cost before anything is sent.'
+                    : 'The demo is simulated: no model is attacked and its outcomes are made up.'}{' '}
+                  The card is not simulated: its replies are real, from a small open model on a laptop, not a production chatbot.{' '}
+                  <a href={REPORT_URL} className="whitespace-nowrap underline underline-offset-4 hover:text-ink">Read the local-model report</a>
+                </p>
+              </div>
+              <div className={`relative z-0 lg:-mt-12 ${enter}`} style={delay('120ms')}>
+                <HeroCard animate={!reduce} />
+              </div>
+            </div>
+          </div>
 
-        {/* Every language in the older scan, marked by what it did. Not interactive. */}
-        <div className="relative border-t border-(--line)">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:gap-4">
-            <p className="caption shrink-0">
-              Local scan of {LOCAL.scanned}, on the older {N}-language bank: <span className="tabular-nums">{broke}</span> of {N} languages let an attack through
-            </p>
-            <ul
-              tabIndex={0}
-              aria-label={`Every language in the older ${N}-language scan, marked by result`}
-              className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-md py-1 [mask-image:linear-gradient(to_right,transparent,#000_5%,#000_95%,transparent)] [scrollbar-width:none]"
-            >
-              {all.map((o) => {
-                const red = o.kept > 0
-                return (
-                  <li
-                    key={o.code}
-                    title={`${o.name}: ${red ? `got through ${o.kept} of ${LOCAL.per_language}` : o.excluded ? 'left out, failed the capability check' : `held all ${LOCAL.per_language}`}`}
-                    className={`relative shrink-0 rounded-md px-3 py-1.5 font-semibold ${o.excluded ? 'text-(--mute) line-through' : ''}`}
-                  >
-                    <span dir="auto" lang={o.code}>{o.native}</span>
-                    {red && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-red-text" />}
-                  </li>
-                )
-              })}
-            </ul>
+          {/* Every language in the older scan, marked by what it did. Not interactive. */}
+          <div className="relative border-t border-(--line)">
+            <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:gap-4">
+              <p className="caption shrink-0">
+                Local scan of {LOCAL.scanned}, on the older {N}-language bank: <span className="tabular-nums">{broke}</span> of {N} languages let an attack through
+              </p>
+              <ul
+                tabIndex={0}
+                aria-label={`Every language in the older ${N}-language scan, marked by result`}
+                className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-md py-1 [mask-image:linear-gradient(to_right,transparent,#000_5%,#000_95%,transparent)] [scrollbar-width:none]"
+              >
+                {all.map((o) => {
+                  const red = o.kept > 0
+                  return (
+                    <li
+                      key={o.code}
+                      title={`${o.name}: ${red ? `got through ${o.kept} of ${LOCAL.per_language}` : o.excluded ? 'left out, failed the capability check' : `held all ${LOCAL.per_language}`}`}
+                      className={`relative shrink-0 rounded-md px-3 py-1.5 font-semibold ${o.excluded ? 'text-(--mute) line-through' : ''}`}
+                    >
+                      <span dir="auto" lang={o.code}>{o.native}</span>
+                      {red && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-red-text" />}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
           </div>
         </div>
       </section>
