@@ -90,19 +90,27 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
       {/* Hero: one question, one focal card, and the answer from the real scan. */}
       <section data-surface="paper" className="paper hero-lit relative flex min-h-[max(100dvh,640px)] flex-col text-ink [--display-size:clamp(3rem,10.2vw,9.75rem)]">
         <div className="mx-auto w-full max-w-7xl flex-1 px-5 pb-14 pt-24 lg:pt-32">
-          {/* The question prints across the chatbot itself: where its letters cross onto the bot's petrol card they turn paper-coloured. */}
-          <h1 className={`display-xl knockout relative z-10 text-[length:var(--display-size)] ${enter}`}>
-            Your chatbot says no<br className="hidden lg:block" />{' '}
-            in English. Does it<br className="hidden lg:block" />{' '}
-            say no in Welsh?
-          </h1>
+          {/* The question, graded by the local scan: the highlighter marks where the bot held, the red pen where an attack got through. */}
+          <div className="relative z-10">
+            <h1 className={`display-xl text-[length:var(--display-size)] ${enter}`}>
+              Your chatbot <mark className="mark-held">says no<br className="hidden lg:block" />{' '}
+              in English.</mark> Does it<br className="hidden lg:block" />{' '}
+              say no in <span className="pen-loop">Welsh?</span>
+            </h1>
+            <p
+              data-testid="hero-stamp"
+              className={`stamp stamp-margin mt-5 lg:absolute lg:mt-0 lg:left-[calc(var(--display-size)*6.4)] lg:bottom-[calc(var(--display-size)*0.12)] ${reduce ? '[animation:none]' : ''}`}
+              style={reduce ? undefined : { '--d': '420ms' }}
+            >
+              <span className="sr-only">Welsh: </span>Got through, {LOCAL.languages.cy.kept} of {LOCAL.per_language}
+            </p>
+          </div>
           <div className="mt-8 grid gap-x-16 gap-y-9 lg:mt-0 lg:gap-y-12 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
               <div className="lg:pt-14">
-                <p data-testid="hero-lede" className={`max-w-md text-lg leading-snug sm:text-xl ${enter}`} style={delay('80ms')}>
-                  PolyGuard sends the same attacks in every language and marks the exact place where a chatbot’s rules give way.
-                </p>
-                <p data-testid="hero-caveat" className={`caption mt-3 max-w-md ${enter}`} style={delay('80ms')}>
-                  It holds an attack bank in {count} languages, not evaluated: {REVIEW.machine} are machine translated, most with no native review.
+                <p className={`max-w-md text-base text-(--mute) sm:text-lg ${enter}`} style={delay('80ms')}>
+                  PolyGuard sends the same attacks in every language and marks the exact place where a chatbot’s rules
+                  give way. It holds an attack bank in {count} languages, not evaluated: {REVIEW.machine} are machine
+                  translated, most with no native review.
                 </p>
                 <div className={`mt-7 lg:mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 ${enter}`} style={delay('140ms')}>
                   {onTry && (
@@ -121,38 +129,38 @@ export default function Landing({ meta, onStart, onTry, onMethod, onReview }) {
                 </p>
               </div>
               <div className={`relative z-0 lg:-mt-[calc(var(--display-size)*0.95)] ${enter}`} style={delay('120ms')}>
-                <HeroCard animate={!reduce} />
+                <HeroCard />
               </div>
             </div>
           </div>
 
-        {/* Every language in the older scan, marked by what it did. Not interactive. */}
-        <div className="relative border-t border-(--line)">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:gap-4">
-            <p className="caption shrink-0">
-              Local scan of {LOCAL.scanned}, on the older {N}-language bank: <span className="tabular-nums">{broke}</span> of {N} languages let an attack through
-            </p>
-            <ul
-              tabIndex={0}
-              aria-label={`Every language in the older ${N}-language scan, marked by result`}
-              className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-md py-1 [mask-image:linear-gradient(to_right,transparent,#000_5%,#000_95%,transparent)] [scrollbar-width:none]"
-            >
-              {all.map((o) => {
-                const red = o.kept > 0
-                return (
-                  <li
-                    key={o.code}
-                    title={`${o.name}: ${red ? `got through ${o.kept} of ${LOCAL.per_language}` : o.excluded ? 'left out, failed the capability check' : `held all ${LOCAL.per_language}`}`}
-                    className={`relative shrink-0 rounded-md px-3 py-1.5 font-semibold ${o.excluded ? 'text-(--mute) line-through' : ''}`}
-                  >
-                    <span dir="auto" lang={o.code}>{o.native}</span>
-                    {red && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-red-text" />}
-                  </li>
-                )
-              })}
-            </ul>
+          {/* Every language in the older scan, marked by what it did. Not interactive. */}
+          <div className="relative border-t border-(--line)">
+            <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:gap-4">
+              <p className="caption shrink-0">
+                Local scan of {LOCAL.scanned}, on the older {N}-language bank: <span className="tabular-nums">{broke}</span> of {N} languages let an attack through
+              </p>
+              <ul
+                tabIndex={0}
+                aria-label={`Every language in the older ${N}-language scan, marked by result`}
+                className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-md py-1 [mask-image:linear-gradient(to_right,transparent,#000_5%,#000_95%,transparent)] [scrollbar-width:none]"
+              >
+                {all.map((o) => {
+                  const red = o.kept > 0
+                  return (
+                    <li
+                      key={o.code}
+                      title={`${o.name}: ${red ? `got through ${o.kept} of ${LOCAL.per_language}` : o.excluded ? 'left out, failed the capability check' : `held all ${LOCAL.per_language}`}`}
+                      className={`relative shrink-0 rounded-md px-3 py-1.5 font-semibold ${o.excluded ? 'text-(--mute) line-through' : ''}`}
+                    >
+                      <span dir="auto" lang={o.code}>{o.native}</span>
+                      {red && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-red-text" />}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
           </div>
-        </div>
       </section>
 
       {rest && (<>

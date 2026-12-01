@@ -331,40 +331,35 @@ body {
     animation: stamp 260ms cubic-bezier(.4, 0, .2, 1) both;
     animation-delay: var(--d, 0ms);
   }
-  /* The reply card is the chatbot itself: petrol is the bot, lime and red are the grader's
-     outcomes on its replies. The customer's message is paper; the bot speaks in a deeper petrol. */
-  .chatbot-card {
-    --bg: var(--color-petrol); --fg: var(--color-paper); --mute: oklch(94.5% 0.011 100.8 / 0.88);
-    --ask: var(--color-paper); --ask-text: var(--color-ink);
-    --say: var(--color-petrol-2); --say-text: var(--color-paper);
-    background-color: var(--bg); color: var(--fg);
-    background-image: radial-gradient(in oklch 90% 120% at 0% 0%, oklch(46% 0.1 202 / 0.85), oklch(46% 0.1 202 / 0) 60%);
+  /* The grader's highlighter across the headline's held words: lime, so it marks a
+     held outcome and nothing else. A marker stroke with uneven ends and a second,
+     darker pass, laid behind the letters from the x-height to just under the baseline. */
+  .mark-held {
+    color: inherit;
+    background-color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%23e6ff2e' d='M1.5 8.5C22 6.5 61 7.8 97.5 5.8L99.2 11C98.4 18.5 99.4 26 98.6 33.4C71 35.2 31 34 2.8 36.2L.9 29.5C1.8 22 .2 15.4 1.5 8.5Z'/%3E%3Cpath fill='%23cfe81a' fill-opacity='.45' d='M3 15C31 13 69 14.2 96 12.2L96.8 27C69 29.4 31 28.4 3.6 30.4Z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 100% 52%;
+    background-position: 0 73%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding: 0 .1em;
+    margin: 0 -.06em;
+    mix-blend-mode: multiply;
   }
-  /* A stamp on a coloured card is printed on its own paper slip, so the red stays readable. */
-  .stamp-slip { background: var(--color-paper); }
-  /* The headline prints across the chatbot: where its letters cross onto the petrol card they
-     turn paper-coloured. The paper region is the card's column (the grid's right 59% after its
-     4rem gap) over the card's blank top band (0.95 of the display size). Wide screens only,
-     where the card sits under the headline. */
-  @media (min-width: 64rem) {
-    .knockout {
-      --knock-on: var(--color-paper);
-      color: transparent;
-      -webkit-text-fill-color: transparent;
-      background-image:
-        linear-gradient(var(--knock-on), var(--knock-on)),
-        linear-gradient(var(--color-ink), var(--color-ink));
-      background-size: calc((100% - 4rem) * .59) calc(var(--display-size) * .95), 100% 100%;
-      background-position: right bottom, 0 0;
-      background-repeat: no-repeat;
-      -webkit-background-clip: text;
-      background-clip: text;
-      padding-bottom: .16em;
-    }
-    .knockout::selection { -webkit-text-fill-color: var(--color-ink); }
+  /* The red pen's loop around the word that got through. Red means got through and nothing else. */
+  .pen-loop { position: relative; display: inline-block; }
+  .pen-loop::after {
+    content: ""; position: absolute; inset: -.14em -.22em -.12em -.2em; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M58 14C150 2 318 4 380 30C410 50 372 106 214 110C78 114 4 98 12 60C18 30 70 14 150 12' fill='none' stroke='%23ff5a3d' stroke-width='5' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    transform: rotate(-2deg);
   }
-  @media (forced-colors: active) {
-    .knockout { background: none; color: CanvasText; -webkit-text-fill-color: CanvasText; }
+  /* The stamp in the headline's margin: larger than a card's, inked straight onto the sheet. */
+  .stamp-margin {
+    font-size: clamp(.85rem, 1.15vw, 1.25rem);
+    padding: .45em .6em;
+    border-width: 2.5px;
+    background: transparent;
   }
 }
 
@@ -443,6 +438,9 @@ html[data-motion="off"], html[data-motion="off"] *, html[data-motion="off"] *::b
     0 0 0 1px oklch(92% 0.012 100 / 0.09),
     0 24px 48px -24px oklch(8% 0.015 220 / 0.75);
 }
+:root[data-theme="dark"] .reply-card { --color-paper: var(--dk-2); --color-paper-2: var(--dk-3); --bg: var(--dk-2); }
+/* Inside the card the bot's replies stay the darkest thing, as they are on paper. */
+:root[data-theme="dark"] .reply-card .bg-ink.text-paper { --color-ink: oklch(19% 0.019 216); --color-paper: var(--dk-fg); }
 /* Elsewhere a dark chip, tip or tile becomes a raised surface. */
 :root[data-theme="dark"] .bg-ink.text-paper { --color-ink: var(--dk-3); --color-paper: var(--dk-fg); }
 :root[data-theme="dark"] #site-menu {
@@ -455,12 +453,6 @@ html[data-motion="off"], html[data-motion="off"] *, html[data-motion="off"] *::b
 }
 /* Solid ink rules become see-through on the dark page, so they blend. */
 :root[data-theme="dark"] .border-ink { border-color: oklch(92% 0.012 100 / 0.42); }
-/* On the dark page the headline is light everywhere, over the petrol card too, and the card
-   rises from the page as a lighter petrol. */
-:root[data-theme="dark"] .knockout { --knock-on: var(--dk-fg); }
-:root[data-theme="dark"] .chatbot-card {
-  --bg: oklch(33% 0.075 208); --fg: var(--dk-fg); --mute: oklch(92% 0.012 100 / 0.82);
-  --ask: oklch(44% 0.045 208); --ask-text: var(--dk-fg);
-  --say: oklch(24% 0.055 212); --say-text: var(--dk-fg);
-  background-image: radial-gradient(in oklch 90% 120% at 0% 0%, oklch(40% 0.08 203 / 0.8), oklch(40% 0.08 203 / 0) 60%);
-}
+/* On the dark page the highlighter is laid on top, so its words keep the paper page's ink,
+   and the stroke covers the whole letter, cap tops to descenders, so no part sits dark on dark. */
+:root[data-theme="dark"] .mark-held { mix-blend-mode: normal; color: var(--lt-ink); background-size: 100% 93%; background-position: 0 92%; }
