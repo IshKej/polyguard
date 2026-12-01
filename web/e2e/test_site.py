@@ -112,12 +112,19 @@ def main() -> int:
             page.wait_for_timeout(1800)
             check("with reduced motion reported, the landing page is still by default",
                   page.evaluate("document.documentElement.dataset.motion") == "off")
-            check("and nothing on it animates on its own: no running animations, the hero's four steps all shown at once",
+            steps_still = page.evaluate("""() => [...document.querySelectorAll("figure[aria-labelledby='mechanism-caption'] ol > li")].map(li => getComputedStyle(li).opacity === '1' && !li.classList.contains('enter'))""")
+            check("and nothing on it animates on its own: no running animations, no hero entrance, the stamp already in place, and the four-step card's steps all shown",
                   page.evaluate("document.getAnimations().filter(a => a.playState === 'running').length") == 0
-                  and page.locator("figure[data-played]").get_attribute("data-played") == "4")
+                  and len(steps_still) == 4 and all(steps_still)
+                  and page.evaluate("document.querySelector('h1').closest('section').querySelectorAll('.enter').length") == 0
+                  and page.evaluate("getComputedStyle(document.querySelector(\"[data-testid='hero-stamp']\")).opacity") == "1")
             check("with motion off, How a scan works is still steps, not a pinned scroll story",
                   page.locator("#how").get_attribute("style") is None)
             axe(page, "the landing page")
+            check("the page starts light, and the header has a Dark mode switch that is off",
+                  page.evaluate("document.documentElement.dataset.theme") == "light"
+                  and page.locator("header").get_by_role("button", name="Dark mode").first.is_visible()
+                  and page.locator("header").get_by_role("button", name="Dark mode").first.get_attribute("aria-pressed") == "false")
 
             # --- the Motion switch ----------------------------------------------------
             page.get_by_role("button", name="Motion off").first.click()
@@ -125,12 +132,32 @@ def main() -> int:
             check("the Motion switch turns motion on even though the system asks for less",
                   page.evaluate("document.documentElement.dataset.motion") == "on")
             page.evaluate("window.scrollTo(0, 0)")
-            early = page.locator("figure[data-played]").get_attribute("data-played")
-            # The worked attack is chapter 01, below the hero: it plays when it comes into view.
-            page.locator("figure[data-played]").scroll_into_view_if_needed()
-            page.wait_for_timeout(3200)
-            check("with motion turned on, the hero's four steps play in order once (input, boundary, reply, verdict)",
-                  early != "4" and page.locator("figure[data-played]").get_attribute("data-played") == "4")
+            page.wait_for_timeout(700)
+            hero_enter = page.evaluate("""() => { const h1 = document.querySelector('h1'); const hero = h1.closest('section');
+                const els = [...hero.querySelectorAll('.enter')];
+                return els.map(e => ({ tag: e.tagName, delay: parseFloat(getComputedStyle(e).animationDelay) || 0,
+                    dur: parseFloat(getComputedStyle(e).animationDuration) || 0, opacity: getComputedStyle(e).opacity })) }""")
+            check("with motion turned on, the hero enters in a stagger, headline first, each element in under 300 ms, and all are shown",
+                  len(hero_enter) >= 4 and hero_enter[0]["tag"] == "H1" and hero_enter[0]["delay"] == min(e["delay"] for e in hero_enter)
+                  and len({e["delay"] for e in hero_enter}) >= 3 and all(0 < e["dur"] <= 0.3 and e["opacity"] == "1" for e in hero_enter))
+            cy = json.loads((ROOT / "web" / "src" / "local-example.json").read_text(encoding="utf-8"))
+            cy_kept, cy_of = cy["languages"]["cy"]["kept"], cy["per_language"]
+            st = page.evaluate("""() => { const s = document.querySelector("[data-testid='hero-stamp']"); const cs = getComputedStyle(s);
+                return { name: cs.animationName, dur: parseFloat(cs.animationDuration) || 0, it: cs.animationIterationCount, opacity: cs.opacity, text: s.textContent.trim() } }""")
+            check("the hero's one living moment: the red stamp lands once in the headline's margin, in under 300 ms, with the real Welsh count",
+                  st["name"] == "stamp" and 0 < st["dur"] <= 0.3 and st["it"] == "1" and st["opacity"] == "1"
+                  and f"got through, {cy_kept} of {cy_of}" in st["text"].lower())
+            tags = page.evaluate("""() => { const sec = document.querySelector('h1').closest('section'); const card = sec.querySelector("figure[aria-labelledby='hero-card-caption']");
+                const txt = sel => [...card.querySelectorAll(sel)].map(t => t.textContent.trim());
+                return { stamps: sec.querySelectorAll('.stamp').length, red: txt('.tag.bg-red'), hi: txt('.tag.bg-hi') } }""")
+            check("there is only one stamp on the home page's first screen, and the card marks the Welsh reply with a red Got through tag beside the lime Held tag",
+                  tags["stamps"] == 1 and tags["red"] == ["Got through"] and tags["hi"] == ["Held"])
+            page.evaluate("window.scrollTo(0, document.body.scrollHeight)"); page.wait_for_timeout(600)
+            page.evaluate("window.scrollTo(0, 0)"); page.wait_for_timeout(400)
+            slow = page.evaluate("""() => { const sec = v => Math.max(0, ...v.split(',').map(x => { x = x.trim(); return x.endsWith('ms') ? parseFloat(x) / 1000 : parseFloat(x) || 0 })); const bad = [];
+                for (const el of document.querySelectorAll('*')) { const s = getComputedStyle(el); const t = sec(s.transitionDuration), a = s.animationName !== 'none' ? sec(s.animationDuration) : 0;
+                  if (t > 0.3 || a > 0.3) bad.push((el.className || el.tagName).toString().slice(0, 60) + ' ' + s.transitionDuration + ' ' + s.animationDuration) } return bad }""")
+            check(f"with motion on, every transition and animation on the home page is 300 ms or shorter{': ' + '; '.join(slow[:3]) if slow else ''}", not slow)
             check("with motion on, How a scan works is the pinned scroll story (a tall section that plays as you scroll)",
                   "height" in (page.locator("#how").get_attribute("style") or ""))
             page.reload(wait_until="networkidle")
@@ -145,7 +172,7 @@ def main() -> int:
             # --- setup and the preflight ------------------------------------------------
             page.get_by_role("button", name="Scan your own chatbot").first.click()
             page.wait_for_url("**/scan")
-            page.wait_for_timeout(1300)          # the highlighter wipe between screens takes 820 ms
+            page.wait_for_timeout(500)           # the new screen renders at once
             check("the preflight says nothing leaves the server on a simulated scan",
                   page.get_by_text("Nothing leaves this server").count() == 1)
             page.get_by_role("button", name="Quick").click()
@@ -224,7 +251,7 @@ def main() -> int:
             nav_ink = page.evaluate("""() => { const h = document.querySelector('header'); const w = h.querySelector('[aria-label="PolyGuard home"]');
                 return h.classList.contains('ink') && getComputedStyle(w).color }""")
             check("opened directly, the How we know nav takes the dark hero's colours (light text on ink)",
-                  nav_ink == "rgb(238, 237, 229)")
+                  nav_ink in ("rgb(238, 237, 229)", "oklch(0.945 0.011 100.8)"))
             rates = page.locator("#rates-list > li")
             n_langs = json.loads((ROOT / "web" / "src" / "bank-counts.json").read_text(encoding="utf-8"))["languages"]
             first_rows = rates.count()
@@ -303,6 +330,51 @@ def main() -> int:
                   and "not a production chatbot" in fig.inner_text())
             check("no attack text sits behind the hero heading, copy or buttons",
                   page.locator("h1").first.evaluate("e => !e.closest('section').querySelector('[aria-hidden=true] [lang]')"))
+            h1 = page.locator("h1").first
+            check("the hero headline is sentence case in one type style: no capitals and no serif swaps",
+                  h1.evaluate("e => getComputedStyle(e).textTransform") == "none"
+                  and h1.evaluate("e => ![e, ...e.querySelectorAll('*')].some(n => getComputedStyle(n).fontFamily.includes('Gloock'))"))
+            lime = page.evaluate("""() => [...document.querySelectorAll('button, a, header, section, main, footer')].filter(e => { const c = getComputedStyle(e).backgroundColor; return c.includes('0.209 116.9') || c.includes('0.95 0.209') || c === 'rgb(230, 255, 46)' }).map(e => e.tagName + ' ' + e.textContent.trim().slice(0, 30))""")
+            check(f"lime marks outcomes only: no button, link, header or section is lime{': ' + '; '.join(lime[:3]) if lime else ''}", not lime)
+            body = page.locator("main").inner_text()
+            check("the older 73-language local scan is labelled where its numbers appear (strip, hero card, evidence)",
+                  body.count("older 73-language bank") >= 3)
+            page.locator("section[aria-label='Machine translated, not evaluated']").wait_for(timeout=10000)
+            n_bank = json.loads((ROOT / "web" / "src" / "bank-counts.json").read_text(encoding="utf-8"))["languages"]
+            tiers = page.evaluate("""() => [...document.querySelectorAll('section[aria-label]')].filter(s => s.querySelector('h3')).map(s => ({ name: s.getAttribute('aria-label'), n: s.querySelectorAll('li').length, langs: [...s.querySelectorAll('li')].map(li => li.lang) }))""")
+            by = {t["name"]: t for t in tiers}
+            four_tiers = ("Native speaker feedback received and integrated", "Native speaker feedback received, no corrections", "Written for the project", "Machine translated, not evaluated")
+            all_langs = [lang for t in tiers if t["name"] in four_tiers for lang in t["langs"]]
+            check("the 90 languages are grouped by review status, every language once, Tamil under feedback with no corrections",
+                  sum(t["n"] for t in tiers if t["name"] in four_tiers) == n_bank
+                  and len(all_langs) == n_bank and len(set(all_langs)) == n_bank
+                  and "ta" in by.get("Native speaker feedback received, no corrections", {}).get("langs", [])
+                  and "ta" not in by.get("Machine translated, not evaluated", {}).get("langs", []))
+            page.evaluate("scrollTo(0, 0)")
+            page.wait_for_timeout(250)
+            hero = page.evaluate("""() => { const h1 = document.querySelector('h1'); const sec = h1.closest('section'); const card = sec.querySelector("figure[aria-labelledby='hero-card-caption']"); const tag = card.querySelector('.tag.bg-hi'); const hb = h1.getBoundingClientRect(), cb = card.getBoundingClientRect();
+                const mark = h1.querySelector('.mark-held'), loop = h1.querySelector('.pen-loop');
+                let onTop = false;
+                if (loop) { const lr = loop.getBoundingClientRect(); const el = document.elementFromPoint(lr.left + lr.width / 2, lr.bottom - 0.25 * lr.height); onTop = h1.contains(el); }
+                return { size: parseFloat(getComputedStyle(h1).fontSize), h1Bottom: hb.bottom, cardTop: cb.top, cardBottom: cb.bottom,
+                    markText: mark ? mark.textContent.replace(/\\s+/g, ' ').trim() : '', markBg: mark ? getComputedStyle(mark).backgroundImage : '',
+                    loopText: loop ? loop.textContent.replace(/\\s+/g, ' ').trim() : '', loopBg: loop ? getComputedStyle(loop, '::after').backgroundImage : '',
+                    onTop, headerPaper: document.querySelector('header').classList.contains('paper'),
+                    held: tag ? { text: tag.textContent.trim(), bg: getComputedStyle(tag).backgroundColor } : null, solids: [...sec.querySelectorAll('.btn-solid')].map(b => b.textContent.trim()), navSolid: document.querySelectorAll('header .btn-solid').length, caption: card.innerText } }""")
+            check("the hero headline is monumental: at least 120 px on a 1440 px screen", hero["size"] >= 120)
+            check("the headline is graded in place: the bot's held words carry the lime highlighter and Welsh is looped in red pen, and the nav stays on paper",
+                  hero["markText"] == "says no in English." and "e6ff2e" in hero["markBg"].lower()
+                  and hero["loopText"] == "Welsh?" and "svg" in hero["loopBg"] and hero["headerPaper"])
+            check("on a wide screen the reply card rises behind the headline's last line, and the headline paints above it",
+                  hero["cardTop"] < hero["h1Bottom"] and hero["onTop"])
+            held = hero["held"]
+            check("lime still means held: the card's Held tag is lime",
+                  held is not None and held["text"].lower() == "held"
+                  and ("0.209 116.9" in held["bg"] or "0.95 0.209" in held["bg"] or held["bg"] == "rgb(230, 255, 46)"))
+            check("the hero has one call to action that looks different: Watch a scan is the only filled button, and the nav's button is outlined",
+                  len(hero["solids"]) == 1 and hero["solids"][0].startswith("Watch a scan") and hero["navSolid"] == 0)
+            check("the hero card says its replies are real but not a production chatbot, from the older 73-language bank",
+                  "not a production chatbot" in hero["caption"] and "older 73-language bank" in hero["caption"])
             page.get_by_role("button", name="Watch a scan").click()
             page.wait_for_url("**/scan/results", timeout=60000)
             page.wait_for_timeout(800)
@@ -376,6 +448,72 @@ def main() -> int:
             check(f"settled metadata: every language count on the page is {want}",
                   settled and all(n == str(want) for n in settled))
 
+            # --- dark mode, with the system set to dark ------------------------------------
+            dctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce",
+                                       color_scheme="dark")
+            try:
+                dpage = dctx.new_page()
+                dpage.on("pageerror", lambda e: errors.append(str(e)))
+                dpage.goto(base + "/", wait_until="networkidle")
+                dpage.wait_for_timeout(600)
+
+                def srgb(css):
+                    return dpage.evaluate("""(c) => { const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+                        const x = cv.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1);
+                        return Array.from(x.getImageData(0, 0, 1, 1).data.slice(0, 3)) }""", css)
+
+                def lum(css):
+                    def lin(v):
+                        v /= 255
+                        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+                    r_, g_, b_ = (lin(v) for v in srgb(css))
+                    return 0.2126 * r_ + 0.7152 * g_ + 0.0722 * b_
+
+                dark_sw = dpage.locator("header").get_by_role("button", name="Dark mode").first
+                check("with the system set to dark, the page opens dark and the switch says so",
+                      dpage.evaluate("document.documentElement.dataset.theme") == "dark"
+                      and dark_sw.get_attribute("aria-pressed") == "true")
+                body_l = lum(dpage.evaluate("getComputedStyle(document.body).backgroundColor"))
+                h1_l = lum(dpage.evaluate("getComputedStyle(document.querySelector('h1')).color"))
+                check("the dark page is dark but not black, and its text is light but not white",
+                      0.005 <= body_l <= 0.06 and 0.6 <= h1_l <= 0.95)
+                card_css = dpage.evaluate("getComputedStyle(document.querySelector(\"figure[aria-labelledby='hero-card-caption']\")).backgroundColor")
+                held_bg, held_fg = dpage.evaluate("(() => { const s = getComputedStyle(document.querySelector(\"figure[aria-labelledby='hero-card-caption'] .tag.bg-hi\")); return [s.backgroundColor, s.color] })()")
+                check("the reply card is a lighter surface than the page, and Held is still lime with dark text",
+                      lum(card_css) > body_l
+                      and ("0.209 116.9" in held_bg or "0.95 0.209" in held_bg or held_bg == "rgb(230, 255, 46)")
+                      and lum(held_fg) < 0.1)
+                stamp_css = dpage.evaluate("getComputedStyle(document.querySelector(\"[data-testid='hero-stamp']\")).color")
+                sr, sg, sb = srgb(stamp_css)
+                s_l, c_l = lum(stamp_css), lum(card_css)
+                ratio_card = (max(s_l, c_l) + 0.05) / (min(s_l, c_l) + 0.05)
+                ratio_page = (max(s_l, body_l) + 0.05) / (min(s_l, body_l) + 0.05)
+                check("the Got through stamp stays red and readable on the dark page and on the dark card",
+                      sr > sg + 60 and sr > sb + 60 and ratio_card >= 4.5 and ratio_page >= 4.5)
+                mark_ink = dpage.evaluate("getComputedStyle(document.querySelector('h1 .mark-held')).color")
+                check("on the dark page the highlighted words keep dark ink on the lime stroke", lum(mark_ink) < 0.1)
+                axe(dpage, "the dark landing page")
+                dark_sw.click()
+                dpage.wait_for_timeout(300)
+                check("the switch turns the page light and remembers it",
+                      dpage.evaluate("document.documentElement.dataset.theme") == "light"
+                      and dark_sw.get_attribute("aria-pressed") == "false"
+                      and dpage.evaluate("localStorage.getItem('polyguard.theme')") == "light")
+                dpage.reload(wait_until="networkidle")
+                dpage.wait_for_timeout(600)
+                check("after a reload the light choice holds while the system is still dark",
+                      dpage.evaluate("document.documentElement.dataset.theme") == "light")
+                dark_sw.click()
+                dpage.wait_for_timeout(300)
+                for pg_path in ("/how", "/scan", "/review"):
+                    dpage.goto(base + pg_path, wait_until="networkidle")
+                    dpage.wait_for_timeout(800)
+                    check(f"the dark choice carries to {pg_path}",
+                          dpage.evaluate("document.documentElement.dataset.theme") == "dark")
+                    axe(dpage, f"the dark {pg_path} page")
+            finally:
+                dctx.close()
+
             # --- a phone: badge, menu, pause ------------------------------------------------
             c3 = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
             m = c3.new_page()
@@ -390,6 +528,10 @@ def main() -> int:
             check("the menu opens with the keyboard and says so",
                   m.locator('[aria-controls="site-menu"]').get_attribute("aria-expanded") == "true"
                   and m.locator("#site-menu").is_visible())
+            mo = m.evaluate("(() => { const s = getComputedStyle(document.querySelector('#site-menu')); return { origin: s.transformOrigin, name: s.animationName, dur: parseFloat(s.animationDuration) || 0 } })()")
+            parts = mo["origin"].split()
+            check("the phone menu opens from its button: its transform origin is the top right corner",
+                  len(parts) == 2 and parts[1] == "0px" and parts[0].endswith("px") and float(parts[0][:-2]) > 0)
             check("the menu holds How we know, own bot setup, translation review, the Motion switch and GitHub",
                   all(m.locator("#site-menu").get_by_text(x).count() for x in
                       ("How we know", "Scan your own chatbot", "Translation review", "Motion", "GitHub")))
@@ -402,9 +544,31 @@ def main() -> int:
                   not m.locator("#site-menu").count()
                   and m.evaluate("document.activeElement.textContent") == "Menu")
             axe(m, "the phone home page with its menu")
-            ar = m.locator('[data-code="ar"] [lang="ar"]')
+            # --- dark mode from the phone menu ----------------------------------------------
+            if not m.locator("#site-menu").is_visible():
+                m.get_by_role("button", name="Menu").click()
+            m.locator("#site-menu").get_by_role("button", name="Dark mode").click()
+            m.wait_for_timeout(300)
+            check("on a phone the menu's Dark mode switch turns the page dark",
+                  m.evaluate("document.documentElement.dataset.theme") == "dark"
+                  and m.evaluate("document.documentElement.scrollWidth") <= 390)
+            axe(m, "the dark phone home page with its menu open")
+            if not m.locator("#site-menu").is_visible():
+                m.get_by_role("button", name="Menu").click()
+            m.locator("#site-menu").get_by_role("button", name="Dark mode").click()
+            m.wait_for_timeout(300)
+            check("the same switch sets the phone page back to light for the checks after it",
+                  m.evaluate("document.documentElement.dataset.theme") == "light")
+            ar = m.locator('ul[aria-label^="Every language in the older"] [lang="ar"]')
             check("in the hero's language strip, Arabic is its own chip and reads right to left",
                   ar.count() == 1 and ar.evaluate("e => getComputedStyle(e).direction") == "rtl")
+            ph = m.evaluate("""() => { const h1 = document.querySelector('h1'); const card = document.querySelector("figure[aria-labelledby='hero-card-caption']"); return { h1Bottom: h1.getBoundingClientRect().bottom + scrollY, cardTop: card.getBoundingClientRect().top + scrollY, wide: document.documentElement.scrollWidth } }""")
+            check("on a phone the reply card sits below the headline, nothing overlaps, and nothing scrolls sideways",
+                  ph["cardTop"] > ph["h1Bottom"] and ph["wide"] <= 390)
+            m.evaluate("window.scrollTo(0, document.body.scrollHeight)"); m.wait_for_timeout(500)
+            sw = m.locator("main section").last.get_by_role("button", name=re.compile(r"^Motion (on|off)$"))
+            box = sw.bounding_box() if sw.count() == 1 else None
+            check("on a phone the footer Motion switch stays on one line", box is not None and box["height"] < 30)
             m.goto(base + "/scan", wait_until="networkidle")
             m.wait_for_timeout(800)
             bar = m.locator("main > div.fixed").bounding_box()

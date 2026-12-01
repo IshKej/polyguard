@@ -1,20 +1,48 @@
 import { useEffect, useRef, useState } from 'react'
-import { NO } from '../lib/languages'
-import { isMotionOff, setMotionOff, useMotionOff } from '../lib/motion'
+import { setMotionOff, useMotionOff } from '../lib/motion'
+import { setDark, useDark } from '../lib/theme'
 
 const REPO = 'https://github.com/IshKej/polyguard'
 
-// Turns the page's motion off and on: the 3D bubble, the smooth scroll, the
-// scroll story, the hero cycle. Remembered on this device.
+// Turns the page's motion off and on: the smooth scroll, the scroll story, the
+// entrances. Remembered on this device.
 export function MotionSwitch({ className = '' }) {
   const off = useMotionOff()
   return (
     <button
       type="button" onClick={() => setMotionOff(!off)} aria-pressed={!off}
       title={off ? 'Turn the animations back on' : 'Stop the animations'}
-      className={`hl-hover caption ${className}`}
+      className={`hl-hover caption whitespace-nowrap ${className}`}
     >
       <span className="hl">Motion {off ? 'off' : 'on'}</span>
+    </button>
+  )
+}
+
+// Turns the dark page on and off. A moon while the page is light, a sun while it is
+// dark. Remembered on this device. Icon only unless `label` asks for the text.
+export function ThemeSwitch({ className = '', label = false }) {
+  const dark = useDark()
+  const sizing = label ? '' : 'size-8 justify-center'
+  return (
+    <button
+      type="button" onClick={() => setDark(!dark)} aria-pressed={dark}
+      aria-label={label ? undefined : 'Dark mode'}
+      title={dark ? 'Switch to the light page' : 'Switch to the dark page'}
+      className={`hl-hover caption inline-flex items-center gap-2 whitespace-nowrap ${sizing} ${className}`}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}
+           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        {dark ? (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+          </>
+        ) : (
+          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+        )}
+      </svg>
+      {label && <span className="hl">Dark mode</span>}
     </button>
   )
 }
@@ -69,7 +97,7 @@ export function Nav({ live, loaded, onHome, onScan, onMethod, onReview, showScan
   const { surface, scrolled, hidden } = useNavState(36, [view])
   return (
     <header
-      className={`${surface} fixed inset-x-0 top-0 z-30 transition-[transform,background-color] duration-300 ${scrolled ? 'border-b border-(--line)' : ''} ${hidden ? '-translate-y-full' : ''}`}
+      className={`${surface} fixed inset-x-0 top-0 z-30 transition-[transform,background-color] duration-200 ${scrolled ? 'border-b border-(--line)' : ''} ${hidden ? '-translate-y-full' : ''}`}
       style={scrolled ? undefined : { background: 'transparent' }}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
@@ -97,11 +125,12 @@ export function Nav({ live, loaded, onHome, onScan, onMethod, onReview, showScan
             </button>
           )}
           <MotionSwitch className="hidden text-[.8rem] md:inline" />
+          <ThemeSwitch className="max-md:hidden" />
           <a href={REPO} target="_blank" rel="noopener" className="hl-hover caption hidden text-[.8rem] md:inline">
             <span className="hl">GitHub</span>
           </a>
           {showScan && (
-            <button type="button" onClick={onScan} className={`btn btn-sm hidden md:inline-flex ${surface === 'on-hi' ? 'btn-solid' : 'nav-hi'}`}>
+            <button type="button" onClick={onScan} className="btn btn-sm btn-line hidden md:inline-flex">
               Scan your own chatbot
             </button>
           )}
@@ -116,6 +145,7 @@ export function Nav({ live, loaded, onHome, onScan, onMethod, onReview, showScan
 // Below tablet width the nav keeps only the badge and this button. The panel holds
 // everything the wide nav shows, with touch sized targets, and the Motion switch is
 // in it so pausing is one tap away rather than at the bottom of the page.
+// The panel grows out of the button that opened it.
 function MobileMenu({ onMethod, onScan, onReview }) {
   const [open, setOpen] = useState(false)
   const button = useRef(null)
@@ -140,55 +170,21 @@ function MobileMenu({ onMethod, onScan, onReview }) {
       <button
         ref={button} type="button" aria-expanded={open} aria-controls="site-menu"
         onClick={() => setOpen((o) => !o)}
-        className="btn btn-sm min-h-11 min-w-11 nav-hi"
+        className="btn btn-sm btn-line min-h-11 min-w-11"
       >
         {open ? 'Close' : 'Menu'}
       </button>
       {open && (
         <nav id="site-menu" ref={panel} aria-label="Site"
-             className="paper absolute right-0 top-full mt-2 w-64 border-2 border-ink py-2 shadow-[4px_4px_0_var(--ink)]">
+             className="paper origin-top-right animate-[menu-in_.16s_cubic-bezier(.4,0,.2,1)_both] absolute right-0 top-full mt-2 w-64 overflow-hidden rounded-[10px] border border-(--line) py-2 shadow-[0_10px_30px_rgb(0_0_0/0.18)]">
           {onMethod && <button type="button" onClick={go(onMethod)} className={item}>How we know</button>}
           {onScan && <button type="button" onClick={go(onScan)} className={item}>Scan your own chatbot</button>}
           {onReview && <button type="button" onClick={go(onReview)} className={item}>Translation review</button>}
           <div className={item}><MotionSwitch className="text-base" /></div>
+          <div className={item}><ThemeSwitch label className="text-base" /></div>
           <a href={REPO} target="_blank" rel="noopener" className={item}>GitHub</a>
         </nav>
       )}
-    </div>
-  )
-}
-
-const LOADER_KEY = 'polyguard.seen'
-const CYCLE = ['en', 'hi', 'es', 'ar', 'zh', 'ru', 'ja', 'fr', 'ko', 'gu']
-
-// First visit only: one second of highlighter, the word "no" turning over in
-// language after language. Skipped with motion off and on later visits.
-export function Loader() {
-  const [show, setShow] = useState(() => {
-    if (isMotionOff()) return false
-    try { return !sessionStorage.getItem(LOADER_KEY) } catch { return false }
-  })
-  const [n, setN] = useState(0)
-  const [leaving, setLeaving] = useState(false)
-
-  useEffect(() => {
-    if (!show) return undefined
-    try { sessionStorage.setItem(LOADER_KEY, '1') } catch { /* private mode */ }
-    const tick = setInterval(() => setN((x) => x + 1), 90)
-    const out = setTimeout(() => setLeaving(true), 1050)
-    const done = setTimeout(() => setShow(false), 1550)
-    return () => { clearInterval(tick); clearTimeout(out); clearTimeout(done) }
-  }, [show])
-
-  if (!show) return null
-  const code = CYCLE[n % CYCLE.length]
-  return (
-    <div
-      className={`on-hi fixed inset-0 z-[60] grid place-items-center transition-transform duration-500 ease-[cubic-bezier(.7,0,.2,1)] ${leaving ? '-translate-y-full' : ''}`}
-      aria-hidden="true"
-    >
-      <div dir="auto" lang={code} className="display text-[clamp(4rem,14vw,10rem)] normal-case">{NO[code]}</div>
-      <div className="caption absolute bottom-8 left-1/2 -translate-x-1/2">Learning to say no</div>
     </div>
   )
 }

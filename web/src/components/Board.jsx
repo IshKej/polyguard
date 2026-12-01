@@ -33,7 +33,7 @@ function RedPen({ progress }) {
       <path
         d="M40 10 C 124 2, 316 3, 380 16 C 406 26, 372 52, 214 54 C 78 56, 4 49, 10 30 C 17 15, 66 8, 136 7"
         pathLength="1" fill="none" stroke="var(--color-red)" strokeWidth="2.4" strokeLinecap="round"
-        className={scrubbed ? '' : 'animate-[pen_.9s_.4s_cubic-bezier(.6,0,.3,1)_both]'}
+        className={scrubbed ? '' : 'animate-[pen_.28s_.1s_cubic-bezier(.6,0,.3,1)_both]'}
         style={{ strokeDasharray: 1, strokeDashoffset: scrubbed ? 1 - Math.min(1, Math.max(0, progress)) : undefined }}
       />
     </svg>
@@ -55,7 +55,7 @@ function Row({ lang, seen, expected, onOpen, compact, marked, markProgress }) {
     >
       {marked && <RedPen progress={markProgress} />}
       {/* The row under the cursor gets a highlighter edge, the way a finger runs down a list. */}
-      <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1 origin-top scale-y-0 rounded-full bg-hi transition-transform duration-150 group-hover:scale-y-100 group-focus-visible:scale-y-100" />
+      <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1 origin-top scale-y-0 rounded-full bg-(--fg)/40 transition-transform duration-150 group-hover:scale-y-100 group-focus-visible:scale-y-100" />
       <div className={`min-w-0 ${compact ? 'flex items-baseline gap-2.5' : ''}`}>
         <div dir="auto" lang={lang.code} className={`font-semibold leading-tight text-paper ${compact ? 'text-lg' : 'text-[1.3rem]'}`}>
           {lang.native || lang.name}

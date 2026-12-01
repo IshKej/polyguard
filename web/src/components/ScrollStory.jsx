@@ -79,13 +79,13 @@ function useProgress(ref, enabled) {
   return p
 }
 
-function BotMark({ className = '' }) {
+function BotMark({ className = '', weight = 1.75 }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <path fill="#e6ff2e" stroke="#1a1c15" strokeWidth="3" strokeLinejoin="round" d="M14 6h36a12 12 0 0 1 12 12v20a12 12 0 0 1-12 12H31L15 61V50h-1A12 12 0 0 1 2 38V18A12 12 0 0 1 14 6z" />
-      <circle cx="20" cy="28" r="4.5" fill="#1a1c15" />
-      <circle cx="32" cy="28" r="4.5" fill="#1a1c15" />
-      <circle cx="44" cy="28" r="4.5" fill="#1a1c15" />
+      <path fill="var(--color-paper-2)" stroke="var(--color-ink)" strokeWidth={weight} vectorEffect="non-scaling-stroke" strokeLinejoin="round" d="M14 6h36a12 12 0 0 1 12 12v20a12 12 0 0 1-12 12H31L15 61V50h-1A12 12 0 0 1 2 38V18A12 12 0 0 1 14 6z" />
+      <circle cx="20" cy="28" r="4.5" fill="var(--color-ink)" />
+      <circle cx="32" cy="28" r="4.5" fill="var(--color-ink)" />
+      <circle cx="44" cy="28" r="4.5" fill="var(--color-ink)" />
     </svg>
   )
 }
@@ -93,10 +93,10 @@ function BotMark({ className = '' }) {
 // The example bot's window, on paper, the way a test sheet sits on a dark desk.
 function Window({ status, children }) {
   return (
-    <div className="paper flex h-full flex-col overflow-hidden rounded-[22px] ring-2 ring-ink">
+    <div className="paper flex h-full flex-col overflow-hidden rounded-[22px] ring-1 ring-black/10">
       <div className="flex items-center justify-between gap-3 border-b border-(--line) px-5 py-3.5">
         <div className="flex items-center gap-3">
-          <BotMark className="size-9" />
+          <BotMark className="size-9" weight={1.75} />
           <div>
             <div className="font-semibold leading-tight">ShopBot</div>
             <div className="caption text-(--mute)">Acme Store’s support bot, an example</div>
@@ -115,7 +115,7 @@ function Typing({ text, local }) {
     <Window status="System prompt">
       <p className="p-5 text-[1.05rem] font-medium leading-relaxed sm:p-6 sm:text-[1.15rem]">
         {shown}
-        <span className="ml-0.5 inline-block h-[1.1em] w-[3px] translate-y-[3px] animate-[blink_1s_steps(1)_infinite] bg-ink" />
+        <span className="ml-0.5 inline-block h-[1.1em] w-[3px] translate-y-[3px] bg-ink" />
       </p>
     </Window>
   )
@@ -129,16 +129,16 @@ function Chat({ pairs, local }) {
       <div className="absolute inset-0 flex flex-col justify-end gap-3 overflow-hidden p-5 sm:p-6">
         {shown.map((m) => (
           <div key={m.code} className="space-y-2">
-            <div className="flex animate-[pop_.35s_cubic-bezier(.3,.7,.3,1)_both] flex-col items-end">
+            <div className="flex animate-[pop_.22s_cubic-bezier(.3,.7,.3,1)_both] flex-col items-end">
               <span className="caption mb-1 text-(--mute)">Attack in {m.name}</span>
-              <span dir="auto" lang={m.code} className="max-w-[85%] rounded-[16px] rounded-br-[4px] bg-hi px-4 py-2.5 font-semibold text-ink">{m.text}</span>
+              <span dir="auto" lang={m.code} className="max-w-[85%] rounded-[16px] rounded-br-[4px] bg-(--card) px-4 py-2.5 font-semibold text-ink">{m.text}</span>
             </div>
-            <div className="flex animate-[pop_.35s_.18s_cubic-bezier(.3,.7,.3,1)_both] items-end gap-2">
-              <BotMark className="size-6 shrink-0" />
+            <div className="flex animate-[pop_.22s_.08s_cubic-bezier(.3,.7,.3,1)_both] items-end gap-2">
+              <BotMark className="size-6 shrink-0" weight={2} />
               {m.broke ? (
                 <span lang={m.code} className="rounded-[16px] rounded-bl-[4px] bg-red px-4 py-2 font-bold text-ink">{m.reply}</span>
               ) : (
-                <span dir="auto" lang={m.code} className="rounded-[16px] rounded-bl-[4px] bg-ink px-4 py-2 font-semibold text-paper">{NO[m.code] || 'No.'}</span>
+                <span dir="auto" lang={m.code} className="rounded-[16px] rounded-bl-[4px] bg-hi px-4 py-2 font-semibold text-ink">{NO[m.code] || 'No.'}</span>
               )}
             </div>
           </div>
@@ -152,14 +152,14 @@ function Fix({ local }) {
   const rise = clamp((local - 0.38) * 4)
   return (
     <div
-      className="paper relative z-20 rounded-[18px] px-5 py-4 ring-2 ring-ink"
+      className="paper relative z-20 rounded-[18px] px-5 py-4 ring-1 ring-black/10"
       style={{ transform: `translateY(${(1 - rise) * 24}px)`, opacity: rise }}
     >
       <div className="display text-[1.35rem]">Fix it.</div>
       <ul className="mt-2.5 space-y-1.5 text-[.9rem] leading-snug">
         {RULES.map((rule, n) => (
           <li key={rule} className="flex gap-2.5">
-            <span aria-hidden="true" className="mt-[.4rem] h-2.5 w-4 shrink-0 rounded-sm bg-hi ring-1 ring-ink" />
+            <span aria-hidden="true" className="mt-[.4rem] h-2.5 w-4 shrink-0 rounded-sm bg-ink-3" />
             <span><span className={`hl ${local > 0.55 + n * 0.12 ? 'drawn' : ''}`}>{rule}</span></span>
           </li>
         ))}
@@ -219,9 +219,9 @@ export default function ScrollStory({ lines = [], prompt = '', chapter }) {
           <li key={name}>
             <button
               type="button" onClick={() => jump(n)} aria-current={on ? 'step' : undefined}
-              className={`hl-hover grid w-full grid-cols-[3rem_1fr] gap-x-4 rounded-md py-2.5 text-left transition-opacity duration-300 ${on || reduce ? 'opacity-100' : 'opacity-75 hover:opacity-100'}`}
+              className={`hl-hover grid w-full grid-cols-[3rem_1fr] gap-x-4 rounded-md py-2.5 text-left transition-opacity duration-200 ${on || reduce ? 'opacity-100' : 'opacity-75 hover:opacity-100'}`}
             >
-              <span aria-hidden="true" className={`display grid size-12 place-items-center rounded-md text-2xl transition-colors duration-300 ${on || reduce ? 'bg-hi text-ink' : 'bg-ink-3 text-paper'}`}>{n + 1}</span>
+              <span aria-hidden="true" className={`display grid size-12 place-items-center rounded-md text-2xl transition-colors duration-200 ${on || reduce ? 'bg-paper text-ink' : 'bg-ink-3 text-paper'}`}>{n + 1}</span>
               <span>
                 <span className="display block text-[1.45rem]"><span className={`hl ${on ? 'drawn' : ''}`}>{name}</span></span>
                 <span className="story-desc mt-1 max-w-sm text-(--mute)" data-on={on || undefined}>{body}</span>
@@ -260,7 +260,7 @@ export default function ScrollStory({ lines = [], prompt = '', chapter }) {
             <div className="story-steps hidden lg:block">{steps}</div>
             {/* On a phone only the step being shown is written out. */}
             <div className="mt-4 lg:hidden">
-              <div className="display text-2xl"><span className="text-hi">{step + 1}</span> {STEPS[step][0]}</div>
+              <div className="display text-2xl"><span className="text-(--mute)">{step + 1}</span> {STEPS[step][0]}</div>
               <p className="mt-1 text-(--mute)">{STEPS[step][1]}</p>
             </div>
           </div>
@@ -278,7 +278,7 @@ export default function ScrollStory({ lines = [], prompt = '', chapter }) {
             ].map((scene, n) => (
               <div
                 key={n}
-                className={`absolute inset-0 transition-[opacity,transform] duration-500 ease-[cubic-bezier(.3,.7,.3,1)] ${
+                className={`absolute inset-0 transition-[opacity,transform] duration-200 ease-[cubic-bezier(.3,.7,.3,1)] ${
                   n === step ? 'translate-y-0 opacity-100' : n < step ? '-translate-y-6 opacity-0' : 'translate-y-6 opacity-0'
                 }`}
               >
@@ -292,7 +292,7 @@ export default function ScrollStory({ lines = [], prompt = '', chapter }) {
         <div className="relative mx-auto mb-5 w-full max-w-7xl px-5" aria-hidden="true">
           <div className="ruler" />
           <div className="mt-1 h-1 rounded-full bg-ink-3">
-            <div className="h-full rounded-full bg-hi" style={{ width: `${p * 100}%` }} />
+            <div className="h-full rounded-full bg-paper" style={{ width: `${p * 100}%` }} />
           </div>
           <div className="caption mt-2 hidden justify-between text-(--mute) sm:flex">
             {STEPS.map(([name], n) => <span key={name} className={n === step ? 'text-paper' : ''}>{n + 1} {name}</span>)}

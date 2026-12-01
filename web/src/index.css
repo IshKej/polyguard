@@ -4,30 +4,34 @@
   PolyGuard's look: the test sheet.
 
   PolyGuard reads every language with a highlighter in hand and grades the bot
-  with a red pen. So the grounds are paper and ink, the one bright colour is
-  highlighter fluorescent, and red only ever means an attack got through.
+  with a red pen. So the grounds are paper and ink, and red only ever means an
+  attack got through. Buttons and highlights are ink and paper.
 
     paper / ink     the two grounds, alternating section by section
-    hi              highlighter: "held", the way forward, and the brand
+    hi              "held" only: an outcome, never a button or a highlight
     red             red pen: "got through", nothing else
     mute, rule      secondary text and lines, one set per ground
+    petrol: the hero's field, the one hue opposite both outcome inks, so held and got through stay the loudest things on it.
+    dark: html[data-theme="dark"] re-maps the same tokens per ground (see the end of this file).
 
   A section says which ground it is with the `paper` or `ink` class, and that
   sets --bg, --fg, --mute, --line and the button colours for everything inside.
 */
 @theme static {
-  --color-paper: #eeede5;
-  --color-paper-2: #e2e1d6;
-  --color-ink: #1a1c15;
-  --color-ink-2: #25281f;
-  --color-ink-3: #3a3e31;
-  --color-hi: #e6ff2e;
-  --color-red: #ff5a3d;
-  --color-red-text: #c22a10;
-  --color-mute: #5c5f51;
-  --color-mute-ink: #a7ab9a;
-  --color-rule: #cfcfc2;
-  --color-amber: #ffb020;
+  --color-paper: oklch(94.5% 0.011 100.8);
+  --color-paper-2: oklch(90.7% 0.015 102.5);
+  --color-ink: oklch(22.2% 0.014 120.5);
+  --color-ink-2: oklch(27.1% 0.017 122.5);
+  --color-ink-3: oklch(35.6% 0.022 121.4);
+  --color-hi: oklch(95% 0.209 116.9);
+  --color-red: oklch(68.5% 0.206 32.3);
+  --color-red-text: oklch(53.1% 0.191 31.9);
+  --color-mute: oklch(47.8% 0.022 117.1);
+  --color-mute-ink: oklch(73.3% 0.024 117.8);
+  --color-rule: oklch(22.2% 0.014 120.5 / 0.16);
+  --color-amber: oklch(81.3% 0.165 75);
+  --color-petrol: oklch(40% 0.1 207);
+  --color-petrol-2: oklch(33% 0.085 212);
 
   /* Every bank script after Mona Sans, self-hosted (public/fonts/fonts.css), so a
      language never falls to whatever the visitor's system has installed. */
@@ -41,14 +45,11 @@
   --font-serif: "Gloock", Georgia, serif;
   --font-sans: "Mona Sans", var(--font-scripts), system-ui, sans-serif;
 
-  --animate-flap: flap .34s cubic-bezier(.3, .7, .3, 1) both;
+  --animate-flap: flap .22s cubic-bezier(.3, .7, .3, 1) both;
 
   @keyframes flap {
     from { transform: perspective(240px) rotateX(-92deg); }
     to { transform: perspective(240px) rotateX(0); }
-  }
-  @keyframes blink {
-    50% { opacity: 0; }
   }
   @keyframes pop {
     from { opacity: 0; transform: translateY(8px) scale(.96); }
@@ -64,6 +65,19 @@
   }
 }
 
+@keyframes enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes stamp {
+  from { opacity: 0; transform: rotate(-14deg) scale(1.6); }
+  to { opacity: 1; transform: rotate(-7deg) scale(1); }
+}
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
 html { background: var(--color-ink); scroll-behavior: smooth; }
 /* Everything is sized in rem, so big monitors get a bigger page, not a small one
    floating in the middle. */
@@ -75,6 +89,7 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, lab
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--color-ink);
   background: var(--color-paper);
   font-family: var(--font-sans);
@@ -83,7 +98,7 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
-::selection { background: var(--color-hi); color: var(--color-ink); }
+::selection { background: oklch(60% 0.02 117 / 0.35); color: inherit; }
 :focus-visible { outline: 3px solid var(--fg, var(--color-ink)); outline-offset: 3px; }
 /* Arabic-script and right-to-left text never takes letter-spacing: any tracking,
    positive or negative, breaks the joins between Arabic letters. The display and
@@ -110,20 +125,31 @@ body {
 @layer components {
   /* The two grounds. */
   .paper {
-    --bg: var(--color-paper); --fg: var(--color-ink); --mute: var(--color-mute); --line: var(--color-rule);
-    --card: var(--color-paper-2); --btn: var(--color-ink); --btn-text: var(--color-hi);
+    --bg: var(--color-paper); --fg: var(--color-ink); --mute: var(--color-mute);
+    --card: var(--color-paper-2); --btn: var(--color-ink); --btn-text: var(--color-paper);
+    --line: oklch(22.2% 0.014 120.5 / 0.16); --hl: oklch(22.2% 0.014 120.5 / 0.12);
     background: var(--bg); color: var(--fg);
     /* A faint grain, so the paper reads as paper and not as a flat fill. */
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.11  0 0 0 0 0.08  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   .ink {
-    --bg: var(--color-ink); --fg: var(--color-paper); --mute: var(--color-mute-ink); --line: var(--color-ink-3);
-    --card: var(--color-ink-2); --btn: var(--color-hi); --btn-text: var(--color-ink);
+    --bg: var(--color-ink); --fg: var(--color-paper); --mute: var(--color-mute-ink);
+    --card: var(--color-ink-2); --btn: var(--color-paper); --btn-text: var(--color-ink);
+    --line: oklch(94.5% 0.011 100.8 / 0.16); --hl: oklch(94.5% 0.011 100.8 / 0.18);
     background: var(--bg); color: var(--fg);
   }
+  /* A third ground: the petrol field behind the home page's headline. */
+  .petrol {
+    --bg: var(--color-petrol); --fg: var(--color-paper); --mute: oklch(94.5% 0.011 100.8 / 0.8);
+    --line: oklch(94.5% 0.011 100.8 / 0.2); --card: var(--color-petrol-2);
+    --btn: var(--color-paper); --btn-text: var(--color-ink); --hl: oklch(94.5% 0.011 100.8 / 0.2);
+    background: var(--bg); color: var(--fg);
+  }
+  /* A plain second paper ground, used by the home page's proof and closing sections; kept under its old name. */
   .on-hi {
-    --bg: var(--color-hi); --fg: var(--color-ink); --mute: #4a5212; --line: #b9cc22;
-    --btn: var(--color-ink); --btn-text: var(--color-hi);
+    --bg: var(--color-paper-2); --fg: var(--color-ink); --mute: var(--color-mute); --line: oklch(22.2% 0.014 120.5 / 0.16);
+    --card: var(--color-paper); --btn: var(--color-ink); --btn-text: var(--color-paper);
+    --hl: oklch(22.2% 0.014 120.5 / 0.12);
     background: var(--bg); color: var(--fg);
   }
 
@@ -160,22 +186,22 @@ body {
     line-height: 1.25;
   }
 
-  /* A highlighter stroke behind a word. It draws in from the left when the
-     element gets the `drawn` class, and never covers the text. */
+  /* A neutral highlighter stroke behind a word, in the ground's --hl tint. It draws
+     in from the left when the element gets the `drawn` class, and never covers the text. */
   .hl {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M3 9 C 40 5, 90 7, 130 5 S 190 6, 197 8 L 198 31 C 160 35, 110 33, 70 35 S 12 34, 2 32 Z' fill='%23e6ff2e'/%3E%3C/svg%3E");
+    background-image: linear-gradient(var(--hl, oklch(22.2% 0.014 120.5 / 0.12)), var(--hl, oklch(22.2% 0.014 120.5 / 0.12)));
     background-repeat: no-repeat;
-    background-position: 0 58%;
-    background-size: 0% 82%;
-    transition: background-size .55s cubic-bezier(.6, 0, .2, 1);
+    background-position: 0 62%;
+    background-size: 0% 72%;
+    border-radius: 2px;
+    transition: background-size .2s cubic-bezier(.2, .7, .2, 1);
     color: inherit;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
-    padding: 0 .22em;
-    margin: 0 -.22em;
+    padding: 0 .28em;
+    margin: 0 -.28em;
   }
-  .hl.drawn, .hl-hover:hover .hl, .hl-hover:focus-visible .hl { background-size: 100% 82%; }
-  .ink .hl.drawn, .ink .hl-hover:hover .hl { color: var(--color-ink); }
+  .hl.drawn, .hl-hover:hover .hl, .hl-hover:focus-visible .hl { background-size: 100% 72%; }
 
   /* A red pen loop drawn by hand around something the grader wants you to see. */
   .pen-ring { position: relative; }
@@ -199,9 +225,16 @@ body {
   .btn-line { background: transparent; color: var(--fg); border-color: currentColor; }
   .btn-line:hover:not(:disabled) { background: var(--fg); color: var(--bg); border-color: var(--fg); }
   .btn-sm { font-size: .875rem; padding: .7rem 1rem; }
-  /* The nav's call to action stays highlighter on every ground but its own. */
-  .nav-hi { background: var(--color-hi); color: var(--color-ink); border-color: var(--color-hi); }
-  .nav-hi:hover { background: var(--color-ink); color: var(--color-hi); border-color: var(--color-ink); }
+  /* The nav's call to action: a solid button in the ground's own button colours. */
+  .nav-hi { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
+  .nav-hi:hover { background: transparent; color: var(--btn); border-color: var(--btn); }
+
+  /* Entrance: one element after another, under 300 ms each; the delay comes from --d. */
+  .enter { animation: enter 240ms cubic-bezier(.4, 0, .2, 1) both; animation-delay: var(--d, 0ms); }
+
+  /* Nested corners: the inner radius is the outer radius minus the padding between them. */
+  .nest { --r: 14px; --p: 4px; border-radius: var(--r); padding: var(--p); }
+  .nest > .nest-in { border-radius: max(0px, calc(var(--r) - var(--p))); }
 
   /* A card with its bottom right corner cut away, where its label sits. */
   .cut {
@@ -248,10 +281,178 @@ body {
     background-size: 100% 14px, 100% 6px;
     background-repeat: no-repeat;
   }
+
+  /* The hero sheet, lit from the top left like paper under a lamp; the far corner falls into shade. */
+  .hero-lit {
+    background-color: var(--color-paper);
+    background-image:
+      radial-gradient(in oklch 80% 95% at 6% -12%, oklch(99% 0.006 100 / 0.95), oklch(99% 0.006 100 / 0) 62%),
+      radial-gradient(in oklch 70% 80% at 104% 112%, oklch(86% 0.018 104 / 0.75), oklch(86% 0.018 104 / 0) 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.11  0 0 0 0 0.08  0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* The petrol field, lit by the same lamp from the top left: brighter there, deeper in the far corner. */
+  .hero-field {
+    background-color: var(--color-petrol);
+    background-image:
+      radial-gradient(in oklch 75% 120% at 4% -20%, oklch(52% 0.1 200 / 0.95), oklch(52% 0.1 200 / 0) 65%),
+      radial-gradient(in oklch 70% 110% at 102% 120%, oklch(28% 0.08 214 / 0.9), oklch(28% 0.08 214 / 0) 70%);
+  }
+  /* Lifted off the sheet by the same lamp: the shadow falls down and to the right. */
+  .lift {
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.7),
+      6px 10px 18px -8px oklch(26% 0.07 212 / 0.24),
+      22px 34px 60px -20px oklch(26% 0.07 212 / 0.36);
+  }
+  /* Monumental display type: the headline as the hero's one memorable thing. Narrow
+     Mona Sans so it can run edge to edge at a large size. */
+  .display-xl {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-stretch: 82%;
+    line-height: .86;
+    letter-spacing: -0.03em;
+  }
+  /* The red pen's stamp: lands once on a reply that got through. */
+  .stamp {
+    display: inline-block;
+    transform: rotate(-7deg);
+    border: 2px solid var(--color-red-text);
+    color: var(--color-red-text);
+    border-radius: 4px;
+    padding: .3rem .5rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: .8rem;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    background: var(--bg, var(--color-paper));
+    animation: stamp 260ms cubic-bezier(.4, 0, .2, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+  /* The grader's highlighter across the headline's held words: lime, so it marks a
+     held outcome and nothing else. A marker stroke with uneven ends and a second,
+     darker pass, laid behind the letters from the x-height to just under the baseline. */
+  .mark-held {
+    color: inherit;
+    background-color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath fill='%23e6ff2e' d='M1.5 8.5C22 6.5 61 7.8 97.5 5.8L99.2 11C98.4 18.5 99.4 26 98.6 33.4C71 35.2 31 34 2.8 36.2L.9 29.5C1.8 22 .2 15.4 1.5 8.5Z'/%3E%3Cpath fill='%23cfe81a' fill-opacity='.45' d='M3 15C31 13 69 14.2 96 12.2L96.8 27C69 29.4 31 28.4 3.6 30.4Z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 100% 52%;
+    background-position: 0 73%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding: 0 .1em;
+    margin: 0 -.06em;
+    mix-blend-mode: multiply;
+  }
+  /* The red pen's loop around the word that got through. Red means got through and nothing else. */
+  .pen-loop { position: relative; display: inline-block; }
+  .pen-loop::after {
+    content: ""; position: absolute; inset: -.14em -.22em -.12em -.2em; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M58 14C150 2 318 4 380 30C410 50 372 106 214 110C78 114 4 98 12 60C18 30 70 14 150 12' fill='none' stroke='%23ff5a3d' stroke-width='5' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    transform: rotate(-2deg);
+  }
+  /* The stamp in the headline's margin: larger than a card's, inked straight onto the sheet. */
+  .stamp-margin {
+    font-size: clamp(.85rem, 1.15vw, 1.25rem);
+    padding: .45em .6em;
+    border-width: 2.5px;
+    background: transparent;
+  }
 }
 
-/* The Motion switch (lib/motion.js) sets this. The system's reduced motion
-   setting is deliberately not read; see the note there. */
+/* The Motion switch (lib/motion.js) sets this. lib/motion.js follows the system
+   reduced motion setting by default, and the switch overrides it. */
 html[data-motion="off"], html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after {
   animation: none !important; transition: none !important; scroll-behavior: auto !important;
 }
+/* Honours the system setting before any script runs, unless the visitor turned motion on with the switch. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="on"]), html:not([data-motion="on"]) *, html:not([data-motion="on"]) *::before, html:not([data-motion="on"]) *::after {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  }
+}
+
+/* The dark page. lib/theme.js sets data-theme on <html>: the visitor's switch, or
+   the system setting until they use it. Each ground re-maps the same tokens, so a
+   class written for the paper page means the same thing here. Depth comes from
+   lighter surfaces and see-through edges, not shadows; lime and red keep their
+   meaning and their own ink. Surfaces are a teal black taken from the petrol field. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --dk-0: oklch(20.5% 0.021 215);      /* the page */
+  --dk-1: oklch(24.5% 0.025 214);     /* the second ground, cards on the page */
+  --dk-2: oklch(28.5% 0.029 213);     /* raised: the reply card, the menu, tips */
+  --dk-3: oklch(33.5% 0.033 212);     /* raised again, inside a raised card */
+  --dk-deep: oklch(17% 0.017 218);   /* the bands that are ink on the paper page */
+  --dk-deep-2: oklch(22.5% 0.021 216);
+  --dk-deep-3: oklch(31% 0.027 214);
+  --dk-fg: oklch(92% 0.012 100);
+  --dk-mute: oklch(74% 0.02 110);
+  --dk-line: oklch(92% 0.012 100 / 0.14);
+  --lt-ink: oklch(22.2% 0.014 120.5);    /* the paper page's ink and paper, for text on lime and red */
+  --lt-paper: oklch(94.5% 0.011 100.8);
+  background: var(--dk-deep);
+}
+/* Paper grounds, and anything outside a ground. */
+:root[data-theme="dark"], :root[data-theme="dark"] .paper, :root[data-theme="dark"] .on-hi {
+  --color-paper: var(--dk-0); --color-paper-2: var(--dk-1);
+  --color-ink: var(--dk-fg); --color-ink-2: oklch(84% 0.014 105); --color-ink-3: oklch(70% 0.02 110);
+  --color-mute: var(--dk-mute); --color-mute-ink: var(--dk-mute);
+  --color-rule: var(--dk-line);
+  --color-red-text: oklch(72% 0.17 32);
+}
+:root[data-theme="dark"] .paper { --line: var(--dk-line); --hl: oklch(92% 0.012 100 / 0.14); }
+:root[data-theme="dark"] .on-hi {
+  --color-paper: var(--dk-2); --color-paper-2: var(--dk-1);
+  --line: var(--dk-line); --hl: oklch(92% 0.012 100 / 0.14);
+}
+/* The bands that are ink on the paper page sit deeper; their cards rise from them. */
+:root[data-theme="dark"] .ink {
+  --color-ink: var(--dk-deep); --color-ink-2: var(--dk-deep-2); --color-ink-3: var(--dk-deep-3);
+  --color-paper: var(--dk-fg); --color-paper-2: oklch(84% 0.014 105);
+  --color-mute: var(--dk-mute); --color-mute-ink: var(--dk-mute);
+  --color-red-text: oklch(72% 0.17 32);
+}
+/* The petrol field at night: deeper, still lit from the top left. */
+:root[data-theme="dark"] .petrol {
+  --color-petrol: oklch(29% 0.07 208); --color-petrol-2: oklch(24% 0.055 212);
+  --color-paper: var(--dk-fg); --color-ink: var(--dk-deep);
+}
+:root[data-theme="dark"] .hero-field {
+  background-image:
+    radial-gradient(in oklch 75% 120% at 4% -20%, oklch(40% 0.085 203 / 0.9), oklch(40% 0.085 203 / 0) 65%),
+    radial-gradient(in oklch 70% 110% at 102% 120%, oklch(19% 0.04 216 / 0.9), oklch(19% 0.04 216 / 0) 70%);
+}
+:root[data-theme="dark"] .hero-lit {
+  background-image:
+    radial-gradient(in oklch 80% 95% at 6% -12%, oklch(25% 0.03 208 / 0.9), oklch(25% 0.03 208 / 0) 62%),
+    radial-gradient(in oklch 70% 80% at 104% 112%, oklch(15% 0.015 218 / 0.8), oklch(15% 0.015 218 / 0) 70%);
+}
+/* Raised things are lighter, with a faint top light and a see-through edge. */
+:root[data-theme="dark"] .lift {
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.08),
+    0 0 0 1px oklch(92% 0.012 100 / 0.09),
+    0 24px 48px -24px oklch(8% 0.015 220 / 0.75);
+}
+:root[data-theme="dark"] .reply-card { --color-paper: var(--dk-2); --color-paper-2: var(--dk-3); --bg: var(--dk-2); }
+/* Inside the card the bot's replies stay the darkest thing, as they are on paper. */
+:root[data-theme="dark"] .reply-card .bg-ink.text-paper { --color-ink: oklch(19% 0.019 216); --color-paper: var(--dk-fg); }
+/* Elsewhere a dark chip, tip or tile becomes a raised surface. */
+:root[data-theme="dark"] .bg-ink.text-paper { --color-ink: var(--dk-3); --color-paper: var(--dk-fg); }
+:root[data-theme="dark"] #site-menu {
+  --color-paper: var(--dk-2); --color-paper-2: var(--dk-3);
+  box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.08), 0 0 0 1px var(--dk-line), 0 16px 40px -16px oklch(8% 0.015 220 / 0.8);
+}
+/* Lime, red and amber fills keep the paper page's ink, so Held and the code word read the same. */
+:root[data-theme="dark"] :is(.bg-hi, .bg-red, .bg-red-text, .bg-amber) {
+  --color-ink: var(--lt-ink); --color-paper: var(--lt-paper); --color-red-text: oklch(53.1% 0.191 31.9);
+}
+/* Solid ink rules become see-through on the dark page, so they blend. */
+:root[data-theme="dark"] .border-ink { border-color: oklch(92% 0.012 100 / 0.42); }
+/* On the dark page the highlighter is laid on top, so its words keep the paper page's ink,
+   and the stroke covers the whole letter, cap tops to descenders, so no part sits dark on dark. */
+:root[data-theme="dark"] .mark-held { mix-blend-mode: normal; color: var(--lt-ink); background-size: 100% 93%; background-position: 0 92%; }

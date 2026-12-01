@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getMeta, getSavedScan, runScan } from './api'
-import { Loader, Nav } from './components/Chrome'
-import { isMotionOff, useMotionOff } from './lib/motion'
+import { Nav } from './components/Chrome'
+import { useMotionOff } from './lib/motion'
 import { jumpToTop, startSmoothScroll, stopSmoothScroll } from './lib/smooth'
 import { representative } from './lib/languages'
 import Landing from './components/Landing'
@@ -82,25 +82,15 @@ export default function App() {
     return () => { alive = false }
   }, [])
 
-  // Moving between screens: a highlighter panel wipes up over the page, the
-  // screen changes underneath it, and it carries on up and away.
-  const [wipe, setWipe] = useState('idle')
-  const wipeTimers = useRef([])
+  // Moving between screens: the new screen replaces the old one at once, at the top of the page.
   const go = useCallback((v, { replace = false, fromHistory = false } = {}) => {
-    const instant = isMotionOff()
-    wipeTimers.current.forEach(clearTimeout)
     viewRef.current = v
     if (!fromHistory && window.location.pathname !== PATHS[v]) {
       window.history[replace ? 'replaceState' : 'pushState']({ view: v }, '', PATHS[v])
     }
-    if (instant) { setView(v); jumpToTop(); return }
-    setWipe('in')
-    wipeTimers.current = [
-      setTimeout(() => { setView(v); jumpToTop(); setWipe('out') }, 380),
-      setTimeout(() => setWipe('idle'), 820),
-    ]
+    setView(v)
+    jumpToTop()
   }, [])
-  useEffect(() => () => wipeTimers.current.forEach(clearTimeout), [])
 
   // After a change of screen, name it and move focus to its heading, so keyboard
   // and screen reader users start on the new screen instead of a link that is gone.
@@ -194,7 +184,7 @@ export default function App() {
     return (
       <>
         <Nav loaded={false} onHome={() => {}} showScan={false} view="error" />
-        <main data-surface="paper" className="paper mx-auto min-h-screen max-w-2xl px-5 pb-24 pt-36">
+        <main data-surface="paper" className="paper mx-auto min-h-dvh max-w-2xl px-5 pb-24 pt-36">
           <h1 className="display text-5xl">PolyGuard can’t reach its server.</h1>
           <p className="mt-4 max-w-lg text-(--mute)">
             The scan server isn’t answering. If you are running PolyGuard yourself, start it with{' '}
@@ -218,18 +208,9 @@ export default function App() {
         showScan={view === 'landing' && !!meta}
         view={view}
       />
-      <Loader />
-      <div
-        aria-hidden="true"
-        className={`on-hi pointer-events-none fixed inset-0 z-50 grid place-items-center ${
-          wipe === 'idle' ? 'invisible translate-y-full' : wipe === 'in' ? 'translate-y-0 transition-transform duration-[380ms] ease-[cubic-bezier(.7,0,.3,1)]' : '-translate-y-full transition-transform duration-[440ms] ease-[cubic-bezier(.7,0,.3,1)]'
-        }`}
-      >
-        <span className="font-serif text-[clamp(3rem,8vw,6rem)] leading-none">Poly<span className="display display-caps">Guard</span></span>
-      </div>
       {view === 'landing' && <Landing meta={meta} onStart={() => meta && go('setup')} onTry={tryExample} onMethod={() => go('method')} onReview={() => go('coverage')} />}
       {view === 'landing' && metaError && !meta && (
-        <div role="status" className="paper fixed inset-x-4 bottom-4 z-40 flex flex-wrap items-center gap-3 border-2 border-ink p-3 text-sm shadow-[4px_4px_0_var(--ink)] sm:right-auto sm:max-w-md">
+        <div role="status" className="paper fixed inset-x-4 bottom-4 z-40 flex flex-wrap items-center gap-3 rounded-[10px] border border-(--line) p-3 text-sm shadow-[0_10px_30px_rgb(0_0_0/0.18)] sm:right-auto sm:max-w-md">
           <span>PolyGuard can’t reach its server right now, so the demo and scans are paused.</span>
           <button type="button" onClick={loadMeta} className="btn btn-sm btn-solid">Try again</button>
         </div>
@@ -268,7 +249,7 @@ export default function App() {
         />
       )}
       {view === 'shared' && !result && (
-        <main data-surface="ink" className="ink mx-auto min-h-screen px-5 pb-24 pt-36">
+        <main data-surface="ink" className="ink mx-auto min-h-dvh px-5 pb-24 pt-36">
           <div className="mx-auto max-w-2xl">
             {sharedError ? (
               <>
