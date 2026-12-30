@@ -14,7 +14,7 @@ Nothing in this file runs until both of these are true:
 
 The pilot proves the plumbing: that the Anthropic adapter, the fixed judge, the
 capability controls, the streaming scan and the report all work against a real
-model. It does **not** test the central hypothesis. This plan was written for the 20 author written languages and stays scoped to them (the bank now holds 73), so it holds 20 languages,
+model. It does **not** test the central hypothesis. This plan was written for the 20 author written languages and stays scoped to them (the bank now holds 90), so it holds 20 languages,
 15 high resource, 4 mid resource and **one low resource** (Gujarati), so no low
 versus high comparison is possible. Every number it produces is labelled a pilot, never
 a finding, and the app stays labelled simulated until real scans exist.
@@ -89,8 +89,8 @@ The costs are upper bounds computed from the bank itself, not estimates of a typ
 
 Updated 2026-10-11 for both changes (the plan said 63 calls and $0.20 for Pilot A,
 420 calls and $1.33 for Pilot B before). Pilot B names its 20 languages, because
-the bank now holds 73 and a scan without `--langs` fires all of them: 1971 victim
-calls, $6.98 worst case.
+the bank now holds 90 and a scan without `--langs` fires all of them: 2430 victim
+calls, about $8.60 worst case (scaled from the 73 language figure of $6.98).
 
 The SDK retries transient errors up to 5 times. Even if every single call were
 retried 5 times, Pilot A would stay under $1.80 and Pilot B under $11.40, which is
